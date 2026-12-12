@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Environments and secrets
+.venv/
+.env
+
+# Data and models (recreated by scripts)
+data/raw/
+data/interim/
+data/processed/
+models/
+
+# Editor extension files (not part of the project)
+.github/modernize/
