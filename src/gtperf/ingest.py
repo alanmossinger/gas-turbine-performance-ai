@@ -56,5 +56,16 @@ def get_annual_emissions(state: str, year: int) -> pd.DataFrame:
     return pd.DataFrame(response.json()["items"])
 
 
-
+def pull_annual_emissions(state: str, years: range) -> list[Path]:
+    """Save yearly unit totals to data/raw/; skip years already on disk."""
+    paths = []
+    for year in years:
+        relative_path = f"epa/annual/{state}_{year}.parquet"
+        if (RAW_DIR / relative_path).exists():
+            print(f"skip {relative_path}: already on disk")
+        else:
+            save_raw(get_annual_emissions(state, year), relative_path)
+            print(f"saved {relative_path}")
+        paths.append(RAW_DIR / relative_path)
+    return paths
 
