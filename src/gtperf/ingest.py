@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 import pandas as pd
 import requests
 from pathlib import Path
+import time
 
 
 
@@ -69,3 +70,31 @@ def pull_annual_emissions(state: str, years: range) -> list[Path]:
         paths.append(RAW_DIR / relative_path)
     return paths
 
+
+def get_with_retry(url: str, params: dict, headers: dict, attempts: int = 4):
+    """GET a URL; on network errors or 429/5xx replies, wait and try again."""
+    for attempt in range(attempts):
+        if attempt:
+            time.sleep(2**attempt)
+        try:
+            response = requests.get(url, params=params, headers=headers, timeout=120)
+            if response.status_code not in (429, 500, 502, 503, 504):
+                response.raise_for_status()
+                return response
+        except (requests.ConnectionError, requests.Timeout):
+            pass
+    raise RuntimeError(f"Request failed after {attempts} attempts: {url}")
+
+
+def epa_get_all(path: str, params: dict, per_page: int = 500) -> pd.DataFrame:
+    """Call an EPA endpoint page by page and return all rows as one table."""
+    headers = {"x-api-key": get_epa_api_key()}
+    rows, page = [], 1
+    while True:
+        query = {**params, "page": page, "perPage": per_page}
+        response = get_with_retry(f"{EPA_BASE_URL}/{path}", query, headers)
+        items = response.json()["items"]
+        rows.extend(items)
+        if len(items) < per_page:
+            return pd.DataFrame(rows)
+        page += 1
