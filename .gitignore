@@ -15,3 +15,9 @@ models/
 
 # Editor extension files (not part of the project)
 .github/modernize/
+
+# Build artifacts from pip install -e .
+*.egg-info/
+
+# Personal notes (name employers; never pushed, the repo is public)
+private/
