@@ -1,14 +1,13 @@
 """Pull raw data from public sources into data/raw/."""
 
 import os
-
-from dotenv import load_dotenv
+import time
+from pathlib import Path
 
 import pandas as pd
 import requests
-from pathlib import Path
-import time
-
+from dotenv import load_dotenv
+from collections.abc import Callable
 
 
 def get_epa_api_key() -> str:
@@ -39,22 +38,14 @@ def save_raw(df: pd.DataFrame, relative_path: str) -> Path:
 
 def get_unit_attributes(state: str, year: int) -> pd.DataFrame:
     """Return one row per EPA-reported unit in a state for one year."""
-    url = f"{EPA_BASE_URL}/facilities-mgmt/facilities/attributes"
-    params = {"stateCode": state, "year": year, "page": 1, "perPage": 500}
-    headers = {"x-api-key": get_epa_api_key()}
-    response = requests.get(url, params=params, headers=headers, timeout=60)
-    response.raise_for_status()
-    return pd.DataFrame(response.json()["items"])
+    return epa_get_all("facilities-mgmt/facilities/attributes",
+                       {"stateCode": state, "year": year})
 
 
 def get_annual_emissions(state: str, year: int) -> pd.DataFrame:
     """Return one row per unit with yearly operating hours, load, and heat input."""
-    url = f"{EPA_BASE_URL}/emissions-mgmt/emissions/apportioned/annual"
-    params = {"stateCode": state, "year": year, "page": 1, "perPage": 500}
-    headers = {"x-api-key": get_epa_api_key()}
-    response = requests.get(url, params=params, headers=headers, timeout=60)
-    response.raise_for_status()
-    return pd.DataFrame(response.json()["items"])
+    return epa_get_all("emissions-mgmt/emissions/apportioned/annual",
+                       {"stateCode": state, "year": year})
 
 
 def pull_annual_emissions(state: str, years: range) -> list[Path]:
@@ -98,3 +89,25 @@ def epa_get_all(path: str, params: dict, per_page: int = 500) -> pd.DataFrame:
         if len(items) < per_page:
             return pd.DataFrame(rows)
         page += 1
+
+
+def pull_if_missing(relative_path: str, fetch: Callable[[], pd.DataFrame]) -> Path:
+    """Run fetch() and save the result to data/raw/, unless the file exists."""
+    if (RAW_DIR / relative_path).exists():
+        print(f"skip {relative_path}: already on disk")
+    else:
+        save_raw(fetch(), relative_path)
+        print(f"saved {relative_path}")
+    return RAW_DIR / relative_path
+
+
+def pull_hourly_emissions(facility_id: int, years: range) -> list[Path]:
+    """Save hourly data for every unit at one plant, one file per year."""
+    paths = []
+    for year in years:
+        params = {"facilityId": facility_id,
+                  "beginDate": f"{year}-01-01", "endDate": f"{year}-12-31"}
+        paths.append(pull_if_missing(
+            f"epa/hourly/{facility_id}_{year}.parquet",
+            lambda: epa_get_all("emissions-mgmt/emissions/apportioned/hourly", params)))
+    return paths
