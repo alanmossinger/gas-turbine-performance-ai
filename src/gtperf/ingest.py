@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 
 import pandas as pd
 import requests
+from pathlib import Path
 
 
 
@@ -20,6 +21,19 @@ def get_epa_api_key() -> str:
 
 
 EPA_BASE_URL = "https://api.epa.gov/easey"
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+RAW_DIR = PROJECT_ROOT / "data" / "raw"
+
+
+def save_raw(df: pd.DataFrame, relative_path: str) -> Path:
+    """Write a table to data/raw/ as Parquet and return the file path."""
+    path = RAW_DIR / relative_path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(path, index=False)
+    return path
+
+
 
 
 def get_unit_attributes(state: str, year: int) -> pd.DataFrame:
@@ -40,3 +54,7 @@ def get_annual_emissions(state: str, year: int) -> pd.DataFrame:
     response = requests.get(url, params=params, headers=headers, timeout=60)
     response.raise_for_status()
     return pd.DataFrame(response.json()["items"])
+
+
+
+
