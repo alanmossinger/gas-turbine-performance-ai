@@ -26,6 +26,21 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RAW_DIR = PROJECT_ROOT / "data" / "raw"
 
 
+# Columns every hourly EPA table must have, with the pandas type expected.
+HOURLY_SCHEMA = {
+    "facilityId": "int64",
+    "unitId": "str",
+    "date": "str",
+    "hour": "int64",
+    "opTime": "float64",
+    "grossLoad": "float64",
+    "heatInput": "float64",
+    "heatInputMeasureFlg": "str",
+    "noxRate": "float64",
+    "noxRateMeasureFlg": "str",
+}
+
+
 def save_raw(df: pd.DataFrame, relative_path: str) -> Path:
     """Write a table to data/raw/ as Parquet and return the file path."""
     path = RAW_DIR / relative_path
@@ -34,18 +49,30 @@ def save_raw(df: pd.DataFrame, relative_path: str) -> Path:
     return path
 
 
+def check_schema(df: pd.DataFrame, schema: dict[str, str]) -> list[str]:
+    """Return a list of problems: missing columns or unexpected types."""
+    problems = []
+    for column, expected in schema.items():
+        if column not in df.columns:
+            problems.append(f"missing column {column}")
+        elif str(df[column].dtype) != expected:
+            problems.append(f"{column} is {df[column].dtype}, expected {expected}")
+    return problems
 
 
 def get_unit_attributes(state: str, year: int) -> pd.DataFrame:
     """Return one row per EPA-reported unit in a state for one year."""
-    return epa_get_all("facilities-mgmt/facilities/attributes",
-                       {"stateCode": state, "year": year})
+    return epa_get_all(
+        "facilities-mgmt/facilities/attributes", {"stateCode": state, "year": year}
+    )
 
 
 def get_annual_emissions(state: str, year: int) -> pd.DataFrame:
     """Return one row per unit with yearly operating hours, load, and heat input."""
-    return epa_get_all("emissions-mgmt/emissions/apportioned/annual",
-                       {"stateCode": state, "year": year})
+    return epa_get_all(
+        "emissions-mgmt/emissions/apportioned/annual",
+        {"stateCode": state, "year": year},
+    )
 
 
 def pull_annual_emissions(state: str, years: range) -> list[Path]:
@@ -91,13 +118,22 @@ def epa_get_all(path: str, params: dict, per_page: int = 500) -> pd.DataFrame:
         page += 1
 
 
-def pull_if_missing(relative_path: str, fetch: Callable[[], pd.DataFrame]) -> Path:
-    """Run fetch() and save the result to data/raw/, unless the file exists."""
+def pull_if_missing(
+    relative_path: str,
+    fetch: Callable[[], pd.DataFrame],
+    schema: dict[str, str] | None = None,
+) -> Path | None:
+    """Fetch and save to data/raw/ unless the file exists; refuse bad tables."""
     if (RAW_DIR / relative_path).exists():
         print(f"skip {relative_path}: already on disk")
-    else:
-        save_raw(fetch(), relative_path)
-        print(f"saved {relative_path}")
+        return RAW_DIR / relative_path
+    df = fetch()
+    problems = check_schema(df, schema) if schema else []
+    if problems:
+        print(f"REJECTED {relative_path}: {problems}")
+        return None
+    save_raw(df, relative_path)
+    print(f"saved {relative_path}")
     return RAW_DIR / relative_path
 
 
@@ -105,9 +141,16 @@ def pull_hourly_emissions(facility_id: int, years: range) -> list[Path]:
     """Save hourly data for every unit at one plant, one file per year."""
     paths = []
     for year in years:
-        params = {"facilityId": facility_id,
-                  "beginDate": f"{year}-01-01", "endDate": f"{year}-12-31"}
-        paths.append(pull_if_missing(
+        params = {
+            "facilityId": facility_id,
+            "beginDate": f"{year}-01-01",
+            "endDate": f"{year}-12-31",
+        }
+        path = pull_if_missing(
             f"epa/hourly/{facility_id}_{year}.parquet",
-            lambda: epa_get_all("emissions-mgmt/emissions/apportioned/hourly", params)))
+            lambda: epa_get_all("emissions-mgmt/emissions/apportioned/hourly", params),
+            HOURLY_SCHEMA,
+        )
+        if path:
+            paths.append(path)
     return paths
