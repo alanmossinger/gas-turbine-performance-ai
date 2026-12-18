@@ -2,12 +2,12 @@
 
 import os
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 import pandas as pd
 import requests
 from dotenv import load_dotenv
-from collections.abc import Callable
 
 
 def get_epa_api_key() -> str:
