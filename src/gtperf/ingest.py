@@ -1,16 +1,18 @@
 """Pull raw data from public sources into data/raw/."""
 
 import hashlib
+import json
 import os
 import time
 from collections.abc import Callable
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
 import requests
 from dotenv import load_dotenv
 
-from gtperf.config import RAW_DIR
+from gtperf.config import MANIFEST_PATH, RAW_DIR
 
 
 def get_epa_api_key() -> str:
@@ -58,6 +60,33 @@ def check_schema(df: pd.DataFrame, schema: dict[str, str]) -> list[str]:
         elif str(df[column].dtype) != expected:
             problems.append(f"{column} is {df[column].dtype}, expected {expected}")
     return problems
+
+
+def file_checksum(path: Path) -> str:
+    """Return the SHA-256 fingerprint of a file; any change to the file changes it."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def manifest_entry(path: Path) -> dict:
+    """Describe one raw file: dataset, pull time (UTC), row count, checksum."""
+    relative = path.relative_to(RAW_DIR)
+    pulled = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
+    return {
+        "file": relative.as_posix(),
+        "dataset": relative.parent.as_posix(),
+        "pulled_at_utc": pulled.isoformat(timespec="seconds"),
+        "rows": len(pd.read_parquet(path)),
+        "bytes": path.stat().st_size,
+        "sha256": file_checksum(path),
+    }
+
+
+def save_manifest() -> Path:
+    """Describe every raw Parquet file and write the list to MANIFEST.json."""
+    files = sorted(RAW_DIR.rglob("*.parquet"))
+    entries = [manifest_entry(path) for path in files]
+    MANIFEST_PATH.write_text(json.dumps(entries, indent=2))
+    return MANIFEST_PATH
 
 
 def get_unit_attributes(state: str, year: int) -> pd.DataFrame:
