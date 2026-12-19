@@ -46,6 +46,15 @@ HOURLY_SCHEMA = {
 }
 
 
+# Columns every hourly weather table must have, with the pandas type expected.
+WEATHER_SCHEMA = {
+    "time": "str",
+    "temperature_2m": "float64",
+    "relative_humidity_2m": "float64",
+    "surface_pressure": "float64",
+}
+
+
 def save_raw(df: pd.DataFrame, relative_path: str) -> Path:
     """Write a table to data/raw/ as Parquet and return the file path."""
     path = RAW_DIR / relative_path
@@ -161,7 +170,8 @@ def get_hourly_weather(lat: float, lon: float, year: int) -> pd.DataFrame:
         "timezone": "GMT",
     }
     response = get_with_retry(OPEN_METEO_URL, params, headers={})
-    return pd.DataFrame(response.json()["hourly"])
+    hourly = pd.DataFrame(response.json()["hourly"])
+    return hourly.astype({"relative_humidity_2m": "float64"})
 
 
 def pull_if_missing(
