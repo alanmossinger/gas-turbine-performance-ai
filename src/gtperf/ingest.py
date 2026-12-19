@@ -5,6 +5,7 @@ import io
 import json
 import os
 import time
+import zipfile
 from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
@@ -194,6 +195,15 @@ def get_crosswalk() -> pd.DataFrame:
     """The EPA-EIA crosswalk as delivered, every column read as text."""
     response = get_with_retry(CROSSWALK_URL, params={}, headers={})
     return pd.read_csv(io.BytesIO(response.content), dtype=str)
+
+
+def get_eia860_generators(year: int) -> pd.DataFrame:
+    """EIA-860 operable generators for one year, as delivered, every column as text."""
+    response = get_with_retry(EIA860_URL.format(year=year), params={}, headers={})
+    with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+        workbook = archive.read(f"3_1_Generator_Y{year}.xlsx")
+    generators = pd.read_excel(io.BytesIO(workbook), sheet_name="Operable", header=1, dtype=str)
+    return generators[generators["Plant Code"].notna()]
 
 
 def pull_if_missing(
