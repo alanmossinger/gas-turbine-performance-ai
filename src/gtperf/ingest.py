@@ -26,6 +26,9 @@ def get_epa_api_key() -> str:
 
 
 EPA_BASE_URL = "https://api.epa.gov/easey"
+OPEN_METEO_URL = "https://archive-api.open-meteo.com/v1/archive"
+# Ambient conditions that set air density at the compressor inlet.
+WEATHER_VARS = ["temperature_2m", "relative_humidity_2m", "surface_pressure"]
 
 
 # Columns every hourly EPA table must have, with the pandas type expected.
@@ -145,6 +148,20 @@ def epa_get_all(path: str, params: dict, per_page: int = 500) -> pd.DataFrame:
         if len(items) < per_page:
             return pd.DataFrame(rows)
         page += 1
+
+
+def get_hourly_weather(lat: float, lon: float, year: int) -> pd.DataFrame:
+    """Hourly weather for one point and one calendar year, in UTC, from Open-Meteo."""
+    params = {
+        "latitude": lat,
+        "longitude": lon,
+        "start_date": f"{year}-01-01",
+        "end_date": f"{year}-12-31",
+        "hourly": ",".join(WEATHER_VARS),
+        "timezone": "GMT",
+    }
+    response = get_with_retry(OPEN_METEO_URL, params, headers={})
+    return pd.DataFrame(response.json()["hourly"])
 
 
 def pull_if_missing(
