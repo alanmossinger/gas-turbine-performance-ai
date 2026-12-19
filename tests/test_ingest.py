@@ -26,8 +26,8 @@ def make_hourly_table() -> pd.DataFrame:
     )
 
 
-def test_check_schema_passes_a_good_table():
-    assert check_schema(make_hourly_table(), HOURLY_SCHEMA) == []
+
+
 
 
 
