@@ -1,6 +1,7 @@
 """Pull raw data from public sources into data/raw/."""
 
 import hashlib
+import io
 import json
 import os
 import time
@@ -57,6 +58,16 @@ WEATHER_SCHEMA = {
     "temperature_2m": "float64",
     "relative_humidity_2m": "float64",
     "surface_pressure": "float64",
+}
+
+
+# Crosswalk columns the unit-to-generator link depends on; all text as delivered.
+CROSSWALK_SCHEMA = {
+    "CAMD_PLANT_ID": "str",
+    "CAMD_UNIT_ID": "str",
+    "EIA_PLANT_ID": "str",
+    "EIA_GENERATOR_ID": "str",
+    "MATCH_TYPE_GEN": "str",
 }
 
 
@@ -179,6 +190,12 @@ def get_hourly_weather(lat: float, lon: float, year: int) -> pd.DataFrame:
     return hourly.astype({"relative_humidity_2m": "float64"})
 
 
+def get_crosswalk() -> pd.DataFrame:
+    """The EPA-EIA crosswalk as delivered, every column read as text."""
+    response = get_with_retry(CROSSWALK_URL, params={}, headers={})
+    return pd.read_csv(io.BytesIO(response.content), dtype=str)
+
+
 def pull_if_missing(
     relative_path: str,
     fetch: Callable[[], pd.DataFrame],
@@ -230,3 +247,8 @@ def pull_weather(facility_id: int, years: range) -> list[Path]:
         if path:
             paths.append(path)
     return paths
+
+
+def pull_crosswalk() -> Path | None:
+    """Save the EPA-EIA crosswalk once; it is frozen, so a re-run never downloads."""
+    return pull_if_missing("epa_eia_crosswalk/crosswalk.parquet", get_crosswalk, CROSSWALK_SCHEMA)
