@@ -15,3 +15,7 @@ YEARS = range(2019, 2025)  # 2019 to 2024; the end of a range is excluded
 
 # Plants in the project, by EPA facility ID. Thin slice: the Greenland sister pair.
 FACILITIES = {56799: "Greenland Energy Center"}
+
+
+# Plant location for weather pulls, from EPA unit attributes (FL_2023).
+PLANT_COORDS = {56799: (30.1603, -81.5164)}  # (latitude, longitude) in degrees
