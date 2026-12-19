@@ -14,7 +14,16 @@ import pandas as pd
 import requests
 from dotenv import load_dotenv
 
-from gtperf.config import MANIFEST_PATH, PLANT_COORDS, RAW_DIR
+from gtperf.config import (
+    EIA860_YEAR,
+    EPA_REGISTRY_YEAR,
+    FACILITIES,
+    MANIFEST_PATH,
+    PLANT_COORDS,
+    RAW_DIR,
+    STATE,
+    YEARS,
+)
 
 
 def get_epa_api_key() -> str:
@@ -287,3 +296,22 @@ def pull_eia860(year: int) -> Path | None:
         lambda: get_eia860_generators(year),
         EIA860_SCHEMA,
     )
+
+
+def main() -> None:
+    """Recreate all raw data from public sources; a second run downloads nothing."""
+    pull_if_missing(
+        f"epa/unit_attributes/{STATE}_{EPA_REGISTRY_YEAR}.parquet",
+        lambda: get_unit_attributes(STATE, EPA_REGISTRY_YEAR),
+    )
+    pull_annual_emissions(STATE, YEARS)
+    for facility_id in FACILITIES:
+        pull_hourly_emissions(facility_id, YEARS)
+        pull_weather(facility_id, YEARS)
+    pull_crosswalk()
+    pull_eia860(EIA860_YEAR)
+    print(f"manifest written: {save_manifest()}")
+
+
+if __name__ == "__main__":
+    main()
