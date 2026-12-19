@@ -12,7 +12,7 @@ import pandas as pd
 import requests
 from dotenv import load_dotenv
 
-from gtperf.config import MANIFEST_PATH, RAW_DIR
+from gtperf.config import MANIFEST_PATH, PLANT_COORDS, RAW_DIR
 
 
 def get_epa_api_key() -> str:
@@ -206,6 +206,21 @@ def pull_hourly_emissions(facility_id: int, years: range) -> list[Path]:
             f"epa/hourly/{facility_id}_{year}.parquet",
             lambda: epa_get_all("emissions-mgmt/emissions/apportioned/hourly", params),
             HOURLY_SCHEMA,
+        )
+        if path:
+            paths.append(path)
+    return paths
+
+
+def pull_weather(facility_id: int, years: range) -> list[Path]:
+    """Save hourly weather at one plant's location, one file per year, in UTC."""
+    lat, lon = PLANT_COORDS[facility_id]
+    paths = []
+    for year in years:
+        path = pull_if_missing(
+            f"open_meteo/hourly/{facility_id}_{year}.parquet",
+            lambda: get_hourly_weather(lat, lon, year),
+            WEATHER_SCHEMA,
         )
         if path:
             paths.append(path)
