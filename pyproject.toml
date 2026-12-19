@@ -7,8 +7,9 @@ name = "gtperf"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = ["numpy", "pandas>=3.0", "matplotlib", "scipy", "statsmodels",
-                "scikit-learn", "pyarrow", "requests", "python-dotenv"]
-                [project.optional-dependencies]
+                "scikit-learn", "pyarrow", "requests", "python-dotenv", "openpyxl"]
+
+[project.optional-dependencies]
 dev = ["pytest", "ruff"]
 
 [tool.setuptools.packages.find]
