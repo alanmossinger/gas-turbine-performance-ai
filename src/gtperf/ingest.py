@@ -214,7 +214,9 @@ def get_eia860_generators(year: int) -> pd.DataFrame:
     response = get_with_retry(EIA860_URL.format(year=year), params={}, headers={})
     with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
         workbook = archive.read(f"3_1_Generator_Y{year}.xlsx")
-    generators = pd.read_excel(io.BytesIO(workbook), sheet_name="Operable", header=1, dtype=str)
+    generators = pd.read_excel(
+        io.BytesIO(workbook), sheet_name="Operable", header=1, dtype=str
+    )
     return generators[generators["Plant Code"].notna()]
 
 
@@ -273,7 +275,9 @@ def pull_weather(facility_id: int, years: range) -> list[Path]:
 
 def pull_crosswalk() -> Path | None:
     """Save the EPA-EIA crosswalk once; it is frozen, so a re-run never downloads."""
-    return pull_if_missing("epa_eia_crosswalk/crosswalk.parquet", get_crosswalk, CROSSWALK_SCHEMA)
+    return pull_if_missing(
+        "epa_eia_crosswalk/crosswalk.parquet", get_crosswalk, CROSSWALK_SCHEMA
+    )
 
 
 def pull_eia860(year: int) -> Path | None:
