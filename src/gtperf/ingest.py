@@ -1,5 +1,6 @@
 """Pull raw data from public sources into data/raw/."""
 
+import hashlib
 import os
 import time
 from collections.abc import Callable
@@ -8,6 +9,8 @@ from pathlib import Path
 import pandas as pd
 import requests
 from dotenv import load_dotenv
+
+from gtperf.config import RAW_DIR
 
 
 def get_epa_api_key() -> str:
@@ -21,9 +24,6 @@ def get_epa_api_key() -> str:
 
 
 EPA_BASE_URL = "https://api.epa.gov/easey"
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-RAW_DIR = PROJECT_ROOT / "data" / "raw"
 
 
 # Columns every hourly EPA table must have, with the pandas type expected.

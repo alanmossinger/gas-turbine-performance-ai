@@ -1,0 +1,16 @@
+"""One place for paths, the project units, and the date range."""
+
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DATA_DIR = PROJECT_ROOT / "data"
+RAW_DIR = DATA_DIR / "raw"
+INTERIM_DIR = DATA_DIR / "interim"
+PROCESSED_DIR = DATA_DIR / "processed"
+
+
+STATE = "FL"
+YEARS = range(2019, 2025)  # 2019 to 2024; the end of a range is excluded
+
+# Plants in the project, by EPA facility ID. Thin slice: the Greenland sister pair.
+FACILITIES = {56799: "Greenland Energy Center"}
