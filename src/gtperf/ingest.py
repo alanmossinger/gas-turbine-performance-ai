@@ -31,6 +31,11 @@ OPEN_METEO_URL = "https://archive-api.open-meteo.com/v1/archive"
 WEATHER_VARS = ["temperature_2m", "relative_humidity_2m", "surface_pressure"]
 
 
+# EPA-EIA crosswalk: archived by EPA in Dec 2026, so this file is a frozen snapshot.
+CROSSWALK_URL = "https://raw.githubusercontent.com/USEPA/camd-eia-crosswalk/refs/heads/master/epa_eia_crosswalk.csv"
+EIA860_URL = "https://www.eia.gov/electricity/data/eia860/archive/xls/eia860{year}.zip"
+
+
 # Columns every hourly EPA table must have, with the pandas type expected.
 HOURLY_SCHEMA = {
     "facilityId": "int64",
