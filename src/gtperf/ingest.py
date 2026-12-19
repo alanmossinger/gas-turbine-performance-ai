@@ -72,6 +72,18 @@ CROSSWALK_SCHEMA = {
 }
 
 
+# EIA-860 generator columns the unit registry depends on; all text as delivered.
+EIA860_SCHEMA = {
+    "Plant Code": "str",
+    "Generator ID": "str",
+    "Prime Mover": "str",
+    "Nameplate Capacity (MW)": "str",
+    "Summer Capacity (MW)": "str",
+    "Winter Capacity (MW)": "str",
+    "Operating Year": "str",
+}
+
+
 def save_raw(df: pd.DataFrame, relative_path: str) -> Path:
     """Write a table to data/raw/ as Parquet and return the file path."""
     path = RAW_DIR / relative_path
@@ -262,3 +274,12 @@ def pull_weather(facility_id: int, years: range) -> list[Path]:
 def pull_crosswalk() -> Path | None:
     """Save the EPA-EIA crosswalk once; it is frozen, so a re-run never downloads."""
     return pull_if_missing("epa_eia_crosswalk/crosswalk.parquet", get_crosswalk, CROSSWALK_SCHEMA)
+
+
+def pull_eia860(year: int) -> Path | None:
+    """Save one year's EIA-860 operable generators, unless already on disk."""
+    return pull_if_missing(
+        f"eia860/generators/{year}.parquet",
+        lambda: get_eia860_generators(year),
+        EIA860_SCHEMA,
+    )
