@@ -23,3 +23,6 @@ PLANT_COORDS = {56799: (30.1603, -81.5164)}  # (latitude, longitude) in degrees
 # Registry snapshots: one year each of EPA unit attributes and EIA-860 generators.
 EPA_REGISTRY_YEAR = 2023  # the year notebook 01 screened units with
 EIA860_YEAR = 2024  # last year in YEARS; plant attributes change slowly
+
+# Unit screening (decision 0002): keep units averaging at least this many hours a year.
+MIN_MEAN_HOURS = 1500
