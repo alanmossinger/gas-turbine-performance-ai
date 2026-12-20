@@ -25,7 +25,8 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    ING[Ingest job] --> RAW[(raw zone)]
+    ING[Ingest job] --> RAW[(raw zone: Parquet + MANIFEST.json)]
+    RAW --> SCR[Screening] --> REP[(reports)]
     RAW --> CLEAN[Clean and check job] --> INT[(interim zone)]
     INT --> FEAT[Feature job] --> PROC[(processed zone)]
     PROC --> TRAIN[Training job] --> REG[(Model store)]
@@ -41,3 +42,4 @@ The usual format is an ADR (architecture decision record): a short file with a n
 
 ## Change log
 - 2026-12-17: Level 1 context and Level 2 containers drafted. See decision 0001.
+- 2026-12-19: Screening step and reports store added; manifest shown as part of the raw zone. Schema check, retries and skip-if-present stay inside the ingest job (component level). See decision 0003.
