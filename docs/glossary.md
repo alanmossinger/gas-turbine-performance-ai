@@ -52,6 +52,28 @@ carries their changes to every plant's reporting the same day. Machine counts fr
 each plant load incrementally every hour, and lineage lets the team trace a wrong
 efficiency (OEE) figure back to one plant's feed.
 
+#### Which load method for which data
+
+Both kinds of company use every method; the choice follows the data, not the company.
+
+| Data | Energy service business | Global manufacturer | Method, and why |
+|---|---|---|---|
+| Contracts, invoices, orders (ERP) | Service contracts, parts orders, invoices | Sales and purchase orders, costs | CDC where the ERP allows it (large tables, many updates, deletes must be caught); otherwise nightly incremental. |
+| Customers, opportunities, cases (CRM) | Customer sites, renewals, service cases | Distributors, key accounts | Incremental through the CRM's API (records changed since the last run). |
+| Master and reference data | Asset master: turbine, site, contract | Material master, bill of materials, plant list | Full reload if small; CDC for a large master that every plant depends on. |
+| Sensor and machine data | Turbine sensors from many customer sites | Machine counts and quality checks per line | Incremental by time window, pure ELT: land raw, clean later. |
+| Finance reporting | Service revenue, contract margin | Plant cost, product margin | Often still ETL into an older warehouse: strict figures, fixed reports. |
+
+Where they differ: the energy service business's hardest data is sensor data from
+customer sites (gaps, varied historians), so incremental loads, retries, and lineage
+matter most, and its key master is the asset master shared by CRM and ERP. The
+manufacturer's hardest data is the material master used by every plant at once, so
+CDC from the ERP and the same rules in every plant matter most.
+
+In one sentence: I choose the load method per source, not per company. Large,
+frequently updated ERP tables get CDC; CRM data gets incremental API loads; small
+reference lists get full reloads; sensor data lands raw and loads by time window.
+
 Check question: "ETL or ELT: which would you choose here, and why?"
 
 This is a model answer of about 90 seconds when spoken:
