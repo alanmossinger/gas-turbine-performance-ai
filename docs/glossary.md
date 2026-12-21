@@ -15,11 +15,13 @@
 | EPA | Environmental Protection Agency | The US agency that publishes CAMPD. |
 | ERP | Enterprise resource planning | The system that runs money and materials: orders, invoices, contracts, the material master. |
 | ETL | Extract, transform, load | Clean and reshape the data before it lands in the target. |
+| HTTP | Hypertext Transfer Protocol | The rules a browser or program uses to request a URL; a reply carries a status code (200 OK, 429 too many requests, 500 server error). |
 | JSON | JavaScript Object Notation | A nested text format most web APIs return; converted to tables on the way in. |
 | KPI | Key performance indicator | A figure a business tracks against a target, such as heat rate or availability. |
 | ML | Machine learning | Models that learn patterns from data instead of following hand-written rules. |
 | MW | Megawatt | Unit of electric power; 1 MW = 1,000 kW. Nameplate capacity is given in MW. |
 | OEE | Overall equipment effectiveness | A factory KPI: availability x performance x quality, as one percentage per machine or line. |
+| REST | Representational state transfer | A common style of web API: each URL is a resource, read with plain HTTP requests. |
 | SHA-256 | Secure Hash Algorithm, 256-bit | A fingerprint of a file; any change to the file gives a different value. Stored in the manifest. |
 | SQL | Structured Query Language | The standard language for asking questions of tables in a database. |
 | URL | Uniform resource locator | A web address. |
@@ -107,3 +109,43 @@ The business problem is a performance model that will keep changing: how I clean
 So I'd choose ELT. I land each source exactly as delivered in a raw zone: EPA hourly data, weather, the crosswalk and EIA-860. Each file gets a checksum in a manifest. All cleaning and business rules run afterwards, inside the platform. When a rule changes, I rebuild the clean tables from raw in minutes instead of spending hours re-downloading against an API limit of about 1,000 calls an hour. The only work I do on the way in is format: converting to Parquet and fixing column types. That isn't business logic.
 
 I'd choose ETL where the target is strict or expensive, or where sensitive fields like customer names or prices must be masked before they land anywhere. In this project storage is cheap, the data is public and the rules change a lot, so ELT is the right fit.
+
+## Stage 2 (part 2): Moving data between systems
+
+| Term | One-sentence definition | Where it is in this repo | Common mistake |
+|---|---|---|---|
+| Integration styles | The four ways systems share data: file transfer, API call, direct database link, and messages or events. | File transfer: the crosswalk CSV and the EIA-860 ZIP. API: EPA CAMPD and Open-Meteo. No database link or events. | Reaching straight into another team's database because it is quick; it breaks when they change a table. |
+| REST API | A web API where each URL is a resource and you ask for it with plain HTTP requests (mostly GET), getting JSON back. | `epa_get_all` and `get_hourly_weather` in `ingest.py`. | Assuming one request returns everything; most APIs page their results. |
+| Authentication, pagination, rate limits | The three things every REST pull must handle: proving who you are, fetching results page by page, and staying under the allowed number of calls. | Key: `x-api-key` header read from `.env`. Pages: `page` and `perPage=500` until a short page arrives. Limits: on a 429 or 5xx reply or a dropped connection, `get_with_retry` waits 2, 4, then 8 seconds and tries again (4 attempts in all). | Putting the API key in the code or a notebook, where it ends up in Git. |
+| Batch vs. streaming | Batch moves data in scheduled chunks (hourly, nightly); streaming moves each record within seconds of it being created. | Batch: `python -m gtperf.ingest` pulls whole plant-years. | Choosing streaming because it sounds modern; it costs more to build and run, and most decisions do not need seconds. |
+
+### When to use which integration style
+
+| Style | Right choice when | Weak when |
+|---|---|---|
+| File transfer | Large, periodic extracts; the source can only export files (many ERPs, public datasets). | You need fresh data or row-level changes. |
+| API | The source offers one; you need a controlled, documented, authenticated way in. | Huge history backfills: limits and pages make them slow (here, about 1,000 calls an hour). |
+| Database link | Your own team owns both sides, inside one platform. | The database belongs to another team or vendor. |
+| Messages or events | Many consumers need each change quickly (alarms, order status). | Simple daily reporting; it adds a message broker to run. |
+
+### Batch or streaming?
+
+Batch fits when the decision is made daily or weekly: performance trends, heat rate
+degradation, service planning. Streaming fits when someone must act within seconds
+or minutes: a turbine trip alarm, a line stop on the factory floor. Many platforms do
+both: stream the few signals that need it, batch everything else.
+
+### How large companies do this
+
+Energy service business: the ERP sends a nightly file extract of contracts and
+parts; the CRM is pulled through its REST API with a service account; turbine
+alarms arrive as events within seconds, while full sensor history is moved in
+hourly batches.
+
+Global manufacturer: plants send machine events to a shared message broker for
+live line dashboards; the ERP feeds the material master through CDC or files; a
+supplier portal is read through an API with rate limits.
+
+In one sentence: I pick the integration style the source supports and the decision
+needs: files for big periodic extracts, APIs for controlled access, events only
+where someone must act within minutes, and batch for everything else.
