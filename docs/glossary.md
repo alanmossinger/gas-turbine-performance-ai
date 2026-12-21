@@ -27,3 +27,37 @@ A warehouse is the right tool when the data is structured and the questions are 
 A lake is the right tool when you have large volumes in mixed formats, such as sensor time series, logs and inspection reports, and you don't yet know every question you'll ask.
 A lakehouse is the right tool when reporting and ML need the same data, because it adds warehouse-style controls on top of cheap lake storage, so there's one copy and nothing drifts out of sync.
 In this project I'd use the lakehouse pattern at small scale, Parquet files in zones queried with DuckDB, because the same hourly data feeds both the SQL star schema and the models.
+
+
+## Stage 2: Getting data in
+
+| Term | One-sentence definition | Where it is in this repo | Common mistake |
+|---|---|---|---|
+| System of record | The one system whose value wins when copies of the same data disagree. | EIA-860 for generator capacity (190.4 MW for Greenland, vs. 184.1 MW in EPA); EPA CAMPD for hourly load and emissions. | Treating the data platform as the system of record and fixing errors there instead of at the source. |
+| ETL vs. ELT | ETL transforms data before loading it into the target; ELT loads it as delivered and transforms it inside the platform. | ELT: `ingest.py` saves as-delivered tables to `data/raw/`; cleaning comes later into `data/interim/`. | Putting business rules in the ingest step, so a rule change means downloading everything again. |
+| Full vs. incremental load | A full load reloads everything each run; an incremental load fetches only what is new or changed. | `pull_if_missing` skips plant-years already on disk (second run: 1 second). Gap: revised years are not detected. | Loading "new rows only" and missing updates and deletes. |
+| Change data capture (CDC) | Reading a source database's change log (inserts, updates, deletes) so the target follows the source without re-reading it. | Not used: public APIs give no change log. The manifest checksums are the closest stand-in. | Calling a "last modified" filter CDC; it misses rows deleted in the source. |
+| Metadata and lineage | Metadata is data about data (source, time, rows, schema); lineage is the trail from a number back to its source through every step. | `data/raw/MANIFEST.json`: URL, pull time, row count, and SHA-256 per file. | Keeping lineage only in a hand-drawn diagram, which drifts; it should be written by the code. |
+
+### How large companies do this?
+
+Energy service business: the ERP is the system of record for contracts and invoices,
+the CRM for customers, the historian for sensor data. Each lands in the platform
+as delivered (ELT), with incremental or CDC loads for large tables and full reloads
+for small reference lists. An auditor can trace a heat rate in a customer report
+back to the source file.
+
+Global manufacturer: the ERP owns the material master and bill of materials; CDC
+carries their changes to every plant's reporting the same day. Machine counts from
+each plant load incrementally every hour, and lineage lets the team trace a wrong
+efficiency (OEE) figure back to one plant's feed.
+
+Check question: "ETL or ELT: which would you choose here, and why?"
+
+This is a model answer of about 90 seconds when spoken:
+
+The business problem is a performance model that will keep changing: how I clean the data, which hours count as steady state, how I correct for weather. Those rules will be revised many times, and every revision has to be applied to the full six-year history.
+
+So I'd choose ELT. I land each source exactly as delivered in a raw zone: EPA hourly data, weather, the crosswalk and EIA-860. Each file gets a checksum in a manifest. All cleaning and business rules run afterwards, inside the platform. When a rule changes, I rebuild the clean tables from raw in minutes instead of spending hours re-downloading against an API limit of about 1,000 calls an hour. The only work I do on the way in is format: converting to Parquet and fixing column types. That isn't business logic.
+
+I'd choose ETL where the target is strict or expensive, or where sensitive fields like customer names or prices must be masked before they land anywhere. In this project storage is cheap, the data is public and the rules change a lot, so ELT is the right fit.
