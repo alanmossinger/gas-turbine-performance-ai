@@ -1,5 +1,29 @@
 # Glossary
 
+## Acronyms
+
+| Acronym | Stands for | What it means here |
+|---|---|---|
+| API | Application programming interface | A way for one program to ask another for data over the web; EPA and Open-Meteo are pulled through their APIs. |
+| BI | Business intelligence | Dashboards and reports that business users read, usually on top of a warehouse. |
+| CAMPD | Clean Air Markets Program Data | The EPA dataset with hourly load, heat input, and emissions per unit. |
+| CDC | Change data capture | Reading a database's own change log (inserts, updates, deletes) so a copy stays in step without re-reading everything. |
+| CRM | Customer relationship management | The system that holds customers, contacts, opportunities, and service cases. |
+| CSV | Comma-separated values | A plain text table format; easy to read, but every reader has to guess the column types. |
+| EIA | Energy Information Administration | The US agency whose form EIA-860 lists every generator with its capacity and type. |
+| ELT | Extract, load, transform | Land the data as delivered first, then clean and reshape it inside the platform. This project works this way. |
+| EPA | Environmental Protection Agency | The US agency that publishes CAMPD. |
+| ERP | Enterprise resource planning | The system that runs money and materials: orders, invoices, contracts, the material master. |
+| ETL | Extract, transform, load | Clean and reshape the data before it lands in the target. |
+| JSON | JavaScript Object Notation | A nested text format most web APIs return; converted to tables on the way in. |
+| KPI | Key performance indicator | A figure a business tracks against a target, such as heat rate or availability. |
+| ML | Machine learning | Models that learn patterns from data instead of following hand-written rules. |
+| MW | Megawatt | Unit of electric power; 1 MW = 1,000 kW. Nameplate capacity is given in MW. |
+| OEE | Overall equipment effectiveness | A factory KPI: availability x performance x quality, as one percentage per machine or line. |
+| SHA-256 | Secure Hash Algorithm, 256-bit | A fingerprint of a file; any change to the file gives a different value. Stored in the manifest. |
+| SQL | Structured Query Language | The standard language for asking questions of tables in a database. |
+| URL | Uniform resource locator | A web address. |
+
 ## Stage 1: Data zones and platforms
 
 
