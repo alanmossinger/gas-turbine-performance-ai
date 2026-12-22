@@ -1,0 +1,30 @@
+split,case_id,field,draft_from_tables,draft_with_documents,reason,source,reviewed_answer,reviewer_note
+practice,675-8,capacity,D,D,EPA 101.5 MW matches no EIA rating; 101.5 x 0.85 = 86.3 but EIA lists a power factor of 0.90,,,
+practice,55414-G201,capacity,D,D,"EPA 171 is close to the EIA winter rating 170.2, but a match this close is common by chance",,D,Changed from A to D on 2026-12-22: the seasonal rule was little better than chance
+practice,675-5,start_year,C,C,1956 steam turbine runs with a 1992 gas turbine; EPA gives the unit date,,,
+practice,7873-1A,capacity,D,D,"EPA 169 is close to the EIA summer rating 168, but a match this close is common by chance",,D,Changed from A to D on 2026-12-22: the seasonal rule was little better than chance
+practice,7873-3,capacity,D,D,"EPA 62 is close to the EIA winter rating 61, but a match this close is common by chance",,D,Changed from A to D on 2026-12-22: the seasonal rule was little better than chance
+practice,7846-002,capacity,D,D,EPA 203.8 matches no EIA rating,,,
+practice,7873-2ST,capacity,D,D,414 and 445.5 MW both appear in public sources,,,
+practice,7873-2ST,start_year,C,C,Steam turbine reused from the old coal unit; EPA gives the unit date,https://floridapsc.com/library/filings/2003/08663-2003/08663-2003.PDF,,
+practice,676-5CT,start_year,D,A,1999 was the planned date; a later account gives May 2001,https://www.scribd.com/document/565586990/1973791354,,
+practice,620-5,start_year,C,C,1974 steam turbine runs with 2002 gas turbines; reuse not confirmed for this turbine,,,
+practice,7380-CT1,capacity,D,A,EPA 157.5 is close to the 157 MW nominal rating in the state certification,https://floridadep.gov/water/siting-coordination-office/content/richard-j-midulla-generating-station,,
+practice,688-2,start_year,C,C,1977 steam plant converted to combined cycle in 2008,https://www.powermag.com/top-plantarvah-b-hopkins-generating-station-unit-2-tallahassee-florida,,
+practice,7242-2CC,capacity,D,D,"EPA 463 is close to the EIA summer rating 461, but a match this close is common by chance",,D,Changed from A to D on 2026-12-22: the seasonal rule was little better than chance
+practice,7242-2CC,start_year,C,C,Steam turbine added in 2017 to older gas turbines; EPA gives the first unit date,https://floridadep.gov/water/siting-coordination-office/content/polk-power-station,,
+test,612-ST1,start_year,C,C,1958 steam turbine runs with gas turbines from 2000; plan was to reuse the steam turbines,https://www.power-eng.com/gas/fpl-repowering-project-contributes-first-increments-of-new-generation/,C,"Agreed with both draft answers, 2026-12-22"
+test,612-ST2,capacity,D,D,"EPA 402.1 is close to the EIA winter rating 404, but a match this close is common by chance",,D,Changed from A to D on 2026-12-22: the seasonal rule was little better than chance
+test,612-ST2,start_year,C,C,1969 steam turbine runs with gas turbines from 2000; plan was to reuse the steam turbines,https://www.power-eng.com/gas/fpl-repowering-project-contributes-first-increments-of-new-generation/,C,"Agreed with both draft answers, 2026-12-22"
+test,8049-P12,capacity,A,A,"EPA value looks like MVA: 115 x power factor 0.85 = 97.8, close to 98.2",,A,"Agreed with both draft answers, 2026-12-22"
+test,8049-P10,capacity,D,D,"115 x 0.90 = 103.5 exactly, but EIA lists a power factor of 0.85",,D,"Agreed with both draft answers, 2026-12-22"
+test,50949-GEN5,capacity,D,D,"EPA 86 is close to the EIA summer and winter rating 85, but a match this close is common by chance",,D,Changed from A to D on 2026-12-22: the seasonal rule was little better than chance
+test,7302-4GT,capacity,D,A,EPA values for the block (170 + 170 + 190) add up to the 530 MW nominal rating in the state certification,https://floridadep.gov/water/siting-coordination-office/content/hines-energy-complex,D,"Agreed with both draft answers, 2026-12-22"
+test,7302-4ST,capacity,D,A,EPA values for the block (170 + 170 + 190) add up to the 530 MW nominal rating in the state certification,https://floridadep.gov/water/siting-coordination-office/content/hines-energy-complex,D,"Agreed with both draft answers, 2026-12-22"
+test,7873-1ST,start_year,C,C,Steam turbine reused from the old coal unit; EPA gives the unit date,https://floridapsc.com/library/filings/2003/08663-2003/08663-2003.PDF,C,"Agreed with both draft answers, 2026-12-22"
+test,7846-004,capacity,A,A,"EPA value looks like MVA: 268.4 x power factor 0.85 = 228.1, the EIA nameplate",,A,"Agreed with both draft answers, 2026-12-22"
+test,7846-004,start_year,C,C,Steam turbine added in 2005 to gas turbines from 2001; EPA gives the first unit date,https://www.jea.com/about/electric_generation/combustion_turbine_facilities/,C,"Agreed with both draft answers, 2026-12-22"
+test,54365-APC1,capacity,D,D,"EPA 54 matches no EIA rating; 60 x power factor 0.90 = 54, so EIA could be the one in MVA",,D,"Agreed with both draft answers, 2026-12-22"
+test,54365-APC3,capacity,D,D,EPA 28 matches no EIA rating,,D,"Agreed with both draft answers, 2026-12-22"
+test,676-5ST,capacity,D,A,"EPA 120 is close to the EIA rating 118, but a match this close is common by chance; a 120 MW steam turbine was planned",https://www.scribd.com/document/565586990/1973791354,D,Changed from A to D on 2026-12-22: the seasonal rule was little better than chance
+test,676-5ST,start_year,D,A,EPA 1999 is earlier than both turbines in EIA; the steam turbine was added from September 2001,https://www.scribd.com/document/565586990/1973791354,D,"Agreed with both draft answers, 2026-12-22"

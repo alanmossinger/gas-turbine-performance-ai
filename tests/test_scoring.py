@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from gtperf.scoring import score_matches
+from gtperf.scoring import score_answers, score_matches
 
 TRUE_ID = pd.Series(
     {"CRM-1": "A", "CRM-2": "B", "ERP-1": "A", "ERP-2": "B", "ERP-3": "B", "ERP-4": "C"}
@@ -36,3 +36,12 @@ def test_no_matches_has_no_precision():
     result = score([None, None, None, None])
     assert pd.isna(result["precision"])
     assert result["recall"] == 0
+
+
+def test_wrong_answers_and_missing_answers_are_counted_apart():
+    labels = pd.DataFrame(
+        {"case_id": ["1-1", "1-2", "1-3", "1-4"], "field": "capacity"}
+    ).assign(truth=["A", "C", "A", "D"])
+    answers = labels[["case_id", "field"]].assign(answer=["A", "A", "D", "D"])
+    score = score_answers(answers, labels, "truth")
+    assert score == {"labels": 4, "right": 2, "wrong": 1, "undecided_but_solvable": 1}

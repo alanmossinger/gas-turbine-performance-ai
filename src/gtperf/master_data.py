@@ -86,10 +86,12 @@ EIA_COLUMNS = {
     "Generator ID": "eia_generator_id",
     "Utility Name": "operator",
     "Prime Mover": "prime_mover",
+    "Unit Code": "eia_block",  # generators in one combined cycle share this code
     "Energy Source 1": "primary_fuel",
     "Nameplate Capacity (MW)": "nameplate_mw",
     "Summer Capacity (MW)": "summer_capacity_mw",
     "Winter Capacity (MW)": "winter_capacity_mw",
+    "Nameplate Power Factor": "power_factor",
     "Operating Year": "eia_operating_year",
     "Operating Month": "eia_operating_month",
 }
@@ -100,7 +102,7 @@ def eia_generators(eia: pd.DataFrame) -> pd.DataFrame:
     generators = eia[list(EIA_COLUMNS)].rename(columns=EIA_COLUMNS)
     capacity = ["nameplate_mw", "summer_capacity_mw", "winter_capacity_mw"]
     dates = ["eia_operating_year", "eia_operating_month"]
-    numeric = capacity + dates
+    numeric = [*capacity, "power_factor", *dates]
     generators[numeric] = generators[numeric].apply(pd.to_numeric, errors="coerce")
     return generators.astype({"eia_plant_id": "int64", **dict.fromkeys(dates, "Int64")})
 

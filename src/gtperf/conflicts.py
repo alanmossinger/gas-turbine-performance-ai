@@ -28,6 +28,10 @@ CASE_COLUMNS = [
     "epa_start_year",
     "eia_operating_year",
     "start_year_gap",
+    "summer_capacity_mw",
+    "winter_capacity_mw",
+    "power_factor",
+    "gas_turbine_year_gap",
 ]
 
 
@@ -45,20 +49,39 @@ def epa_generators(epa: pd.DataFrame) -> pd.DataFrame:
     )
 
 
+def gas_turbine_year_gap(
+    generators: pd.DataFrame, eia: pd.DataFrame
+) -> pd.Series:
+    """Years from EPA's start year to the closest gas turbine in the same block."""
+    block = ["eia_plant_id", "eia_block"]
+    gas = eia[eia["prime_mover"] == "CT"].dropna(subset=["eia_block"])
+    gas = gas[[*block, "eia_operating_year"]].rename(
+        columns={"eia_operating_year": "gas_year"}
+    )
+    pairs = generators[[*GENERATOR_KEY, "eia_block", "epa_start_year"]].merge(
+        gas, on=block
+    )
+    gap = (pairs["epa_start_year"] - pairs["gas_year"]).abs()
+    closest = gap.groupby([pairs[key] for key in GENERATOR_KEY]).min()
+    return closest.rename("gas_turbine_year_gap")
+
+
 def compare_generators(sources: dict[str, pd.DataFrame]) -> pd.DataFrame:
     """One row per generator, with the EPA and EIA values side by side."""
     links = unit_generator_links(sources["crosswalk"])
     pairs = epa_generators(sources["epa"]).merge(
         links, on=[*UNIT_KEY, "epa_generator_id"]
     )
-    pairs = pairs.merge(eia_generators(sources["eia"]), on=GENERATOR_KEY)
+    eia = eia_generators(sources["eia"])
+    pairs = pairs.merge(eia, on=GENERATOR_KEY)
     mw_gap = (pairs["epa_mw"] - pairs["nameplate_mw"]).abs() / pairs["nameplate_mw"]
     year_gap = (pairs["epa_start_year"] - pairs["eia_operating_year"]).abs()
     pairs = pairs.assign(capacity_gap=mw_gap, start_year_gap=year_gap)
     units = pairs.groupby(GENERATOR_KEY)["epa_unit_id"].transform(", ".join)
     pairs = pairs.assign(epa_units=units)
     closest = pairs.sort_values("start_year_gap", kind="stable")
-    return closest.drop_duplicates(GENERATOR_KEY).sort_values(GENERATOR_KEY)
+    generators = closest.drop_duplicates(GENERATOR_KEY).sort_values(GENERATOR_KEY)
+    return generators.join(gas_turbine_year_gap(generators, eia), on=GENERATOR_KEY)
 
 
 def find_exceptions(generators: pd.DataFrame) -> pd.DataFrame:

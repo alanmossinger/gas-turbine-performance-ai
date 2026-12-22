@@ -31,3 +31,6 @@ MIN_MEAN_HOURS = 1500
 # Master data conflicts: when EPA and EIA differ enough to need a look.
 MAX_CAPACITY_GAP = 0.05  # share of the EIA nameplate capacity
 MIN_START_YEAR_GAP = 2  # years
+
+# Rule that explains a conflict. Chosen while labelling the Florida cases.
+MVA_TOLERANCE = 0.005  # EPA value x power factor against the EIA nameplate

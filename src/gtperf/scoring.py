@@ -1,9 +1,10 @@
-"""Score customer matches. The only module that reads the answer key."""
+"""Score matches and conflict answers. The only module that reads the right answers."""
 
 import pandas as pd
 
-from gtperf.config import INTERIM_DIR
+from gtperf.config import DATA_DIR, INTERIM_DIR
 from gtperf.matching import RULES, load_systems, match_records
+from gtperf.resolving import apply_rules, load_exceptions
 
 
 def load_answer_key() -> pd.Series:
@@ -41,5 +42,38 @@ def score_rules() -> pd.DataFrame:
     return pd.DataFrame(scores).T
 
 
+def load_labels(split: str) -> pd.DataFrame:
+    """The labelled Florida conflicts in one split, "practice" or "test"."""
+    path = DATA_DIR / "labels" / "florida_labels.csv"
+    labels = pd.read_csv(path, dtype=str, keep_default_na=False)
+    return labels[labels["split"] == split]
+
+
+def score_answers(answers: pd.DataFrame, labels: pd.DataFrame, truth: str) -> dict:
+    """Compare answers with one label column; "D" means left undecided."""
+    both = labels.merge(answers, on=["case_id", "field"], how="left")
+    right = both["answer"] == both[truth]
+    undecided = both["answer"] == "D"
+    return {
+        "labels": len(both),
+        "right": int(right.sum()),
+        "wrong": int((~right & ~undecided).sum()),
+        "undecided_but_solvable": int((~right & undecided).sum()),
+    }
+
+
+def score_conflict_rules() -> pd.DataFrame:
+    """The rules' score on each split, against both label columns."""
+    answers = apply_rules(load_exceptions())
+    truths = {"tables": "draft_from_tables", "documents": "draft_with_documents"}
+    scores = {
+        (split, name): score_answers(answers, load_labels(split), column)
+        for split in ("practice", "test")
+        for name, column in truths.items()
+    }
+    return pd.DataFrame(scores).T
+
+
 if __name__ == "__main__":
     print(score_rules().round(2).to_string())
+    print(score_conflict_rules().to_string())
