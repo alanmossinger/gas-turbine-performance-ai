@@ -1,6 +1,10 @@
 """Made-up CRM, ERP and project tables with planted errors and an answer key."""
 
+from pathlib import Path
+
 import pandas as pd
+
+from gtperf.config import INTERIM_DIR
 
 FAMILIES = ["Brinefall", "Fenwright", "Marlstone", "Oxbarrow", "Quillmarsh", "Velloway"]
 BUSINESSES = ["Power", "Energy", "Utilities", "Generation"]
@@ -63,3 +67,33 @@ def split_answer_key(copy: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     visible = copy.drop(columns="enterprise_id")
     key = copy[["source_id", "enterprise_id"]]
     return visible, key
+
+
+def build_systems() -> tuple[dict[str, pd.DataFrame], pd.DataFrame]:
+    """The three made-up systems, and one answer key that covers all of them."""
+    truth = true_customers()
+    crm = system_copy(truth, "CRM", seed=1).head(22)
+    erp = add_duplicates(system_copy(truth, "ERP", seed=2), count=3, seed=5)
+    erp = drop_tax_ids(rewrite_names(erp, 0.5, seed=3), 0.25, seed=4)
+    projects = system_copy(truth, "PM", seed=6).head(16)
+    projects = drop_tax_ids(rewrite_names(projects, 0.25, seed=7), 0.5, seed=8)
+    copies = {"crm": crm, "erp": erp, "projects": projects}
+    tables = {name: split_answer_key(copy)[0] for name, copy in copies.items()}
+    keys = [split_answer_key(copy)[1] for copy in copies.values()]
+    return tables, pd.concat(keys, ignore_index=True)
+
+
+def save_systems(tables: dict[str, pd.DataFrame], key: pd.DataFrame) -> Path:
+    """Write the systems to one folder and the answer key to a separate one."""
+    folder = INTERIM_DIR / "synthetic"
+    key_folder = INTERIM_DIR / "synthetic_key"
+    for path in (folder, key_folder):
+        path.mkdir(parents=True, exist_ok=True)
+    for name, table in tables.items():
+        table.to_parquet(folder / f"{name}.parquet", index=False)
+    key.to_parquet(key_folder / "customers.parquet", index=False)
+    return folder
+
+
+if __name__ == "__main__":
+    print(f"saved {save_systems(*build_systems())}")
