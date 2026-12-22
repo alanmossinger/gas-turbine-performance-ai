@@ -4,6 +4,7 @@ import json
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
+from threading import Lock
 
 import pandas as pd
 
@@ -14,6 +15,7 @@ from gtperf.master_data import load_registry_sources
 from gtperf.resolving import load_exceptions
 
 LOG_PATH = INTERIM_DIR / "agent" / "tool_calls.jsonl"
+LOG_LOCK = Lock()  # one case at a time reads or writes the log
 
 # EIA prime mover code -> words the agent cannot misread.
 PRIME_MOVERS = {
@@ -106,17 +108,33 @@ TOOLS = {
 }
 
 
-def call_tool(name: str, inputs: dict, log_path: Path = LOG_PATH) -> dict:
+def call_tool(
+    name: str,
+    inputs: dict,
+    log_path: Path = LOG_PATH,
+    run_id: str = "",
+    tools: dict = TOOLS,
+) -> dict:
     """Run one tool and log the call. A bad request returns an error, not a crash."""
     try:
-        if name not in TOOLS:
+        if name not in tools:
             raise ValueError(f"No tool named {name!r}.")
-        answer = {"result": TOOLS[name](**inputs)}
+        answer = {"result": tools[name](**inputs)}
     except (TypeError, ValueError) as error:
         answer = {"error": str(error)}
     now = datetime.now(UTC).isoformat(timespec="seconds")
-    record = {"time": now, "tool": name, "inputs": inputs, **answer}
+    call = {"run_id": run_id, "time": now, "tool": name, "inputs": inputs}
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    with log_path.open("a", encoding="utf-8") as log:
-        log.write(json.dumps(record) + "\n")
+    with LOG_LOCK, log_path.open("a", encoding="utf-8") as log:
+        log.write(json.dumps(call | answer) + "\n")
     return answer
+
+
+def load_run(run_id: str, log_path: Path = LOG_PATH) -> list[dict]:
+    """Every logged call from one run of the agent."""
+    if not log_path.exists():
+        return []
+    with LOG_LOCK:
+        lines = log_path.read_text(encoding="utf-8").splitlines()
+    calls = [json.loads(line) for line in lines]
+    return [call for call in calls if call.get("run_id") == run_id]

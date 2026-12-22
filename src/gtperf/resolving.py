@@ -50,6 +50,16 @@ def apply_rules(cases: pd.DataFrame) -> pd.DataFrame:
     return pd.concat(answers).sort_values(["case_id", "field"], ignore_index=True)
 
 
+def open_fields(case_id: str) -> list[str]:
+    """The fields of one case that the rules left undecided."""
+    cases = load_exceptions()
+    answers = apply_rules(cases[cases["case_id"] == case_id])
+    fields = answers.loc[answers["answer"] == "D", "field"].tolist()
+    if not fields:
+        raise ValueError(f"The rules left nothing open for case {case_id!r}.")
+    return fields
+
+
 def save_answers(answers: pd.DataFrame) -> Path:
     """Write the rules' answers to the interim zone and return the file path."""
     path = INTERIM_DIR / "rule_answers.parquet"

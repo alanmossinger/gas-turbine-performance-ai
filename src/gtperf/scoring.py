@@ -2,6 +2,7 @@
 
 import pandas as pd
 
+from gtperf.agent.review_queue import load_queue
 from gtperf.config import DATA_DIR, INTERIM_DIR
 from gtperf.matching import RULES, load_systems, match_records
 from gtperf.resolving import apply_rules, load_exceptions
@@ -72,6 +73,29 @@ def score_conflict_rules() -> pd.DataFrame:
         for name, column in truths.items()
     }
     return pd.DataFrame(scores).T
+
+
+def load_open_labels(split: str) -> pd.DataFrame:
+    """The labels of the fields that the rules left for the agent."""
+    answers = apply_rules(load_exceptions())
+    left = answers.loc[answers["answer"] == "D", ["case_id", "field"]]
+    return load_labels(split).merge(left, on=["case_id", "field"])
+
+
+def compare_agent(labels: pd.DataFrame, queue: pd.DataFrame) -> pd.DataFrame:
+    """Each label next to the agent's latest answer, and what that answer counts as."""
+    latest = queue.loc[queue["status"] != "replaced", ["case_id", "field", "answer"]]
+    both = labels.merge(latest, on=["case_id", "field"], how="left")
+    truth, answer = both["draft_with_documents"], both["answer"]
+    solvable, undecided = truth != "D", answer == "D"
+    both["outcome"] = "wrong"
+    both.loc[~solvable & ~undecided, "outcome"] = "invented"
+    both.loc[~solvable & undecided, "outcome"] = "rightly undecided"
+    both.loc[solvable & undecided, "outcome"] = "missed"
+    both.loc[solvable & (answer == truth), "outcome"] = "solved"
+    both.loc[answer.isna(), "outcome"] = "no answer"
+    columns = ["case_id", "field", "draft_with_documents", "answer", "outcome"]
+    return both[columns]
 
 
 if __name__ == "__main__":

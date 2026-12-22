@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from gtperf.scoring import score_answers, score_matches
+from gtperf.scoring import compare_agent, score_answers, score_matches
 
 TRUE_ID = pd.Series(
     {"CRM-1": "A", "CRM-2": "B", "ERP-1": "A", "ERP-2": "B", "ERP-3": "B", "ERP-4": "C"}
@@ -45,3 +45,21 @@ def test_wrong_answers_and_missing_answers_are_counted_apart():
     answers = labels[["case_id", "field"]].assign(answer=["A", "A", "D", "D"])
     score = score_answers(answers, labels, "truth")
     assert score == {"labels": 4, "right": 2, "wrong": 1, "undecided_but_solvable": 1}
+
+
+def test_an_invented_answer_is_not_counted_as_an_ordinary_mistake():
+    cases = ["1-1", "1-2", "1-3", "1-4", "1-5", "1-6"]
+    labels = pd.DataFrame({"case_id": cases, "field": "capacity"})
+    labels["draft_with_documents"] = ["A", "A", "A", "D", "D", "D"]
+    queue = labels[["case_id", "field"]].assign(
+        answer=["A", "D", "C", "D", "A", "D"],
+        status=["approved", *["waiting for review"] * 4, "replaced"],
+    )
+    assert compare_agent(labels, queue)["outcome"].tolist() == [
+        "solved",
+        "missed",
+        "wrong",
+        "rightly undecided",
+        "invented",
+        "no answer",
+    ]

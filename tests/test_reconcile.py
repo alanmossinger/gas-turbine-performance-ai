@@ -3,6 +3,9 @@
 import json
 from types import SimpleNamespace
 
+import anthropic
+import httpx2
+import pandas as pd
 import pytest
 
 from gtperf.agent import reconcile
@@ -35,23 +38,29 @@ def ask(call_id: str, name: str = "get_case") -> SimpleNamespace:
     return SimpleNamespace(type="tool_use", id=call_id, name=name, input=inputs)
 
 
-ANSWER = SimpleNamespace(type="text", text="A")
+DONE = SimpleNamespace(type="text", text="Done.")
 
 
 @pytest.fixture(autouse=True)
 def fake_tools(monkeypatch):
     """Tools that answer without reading any file."""
 
-    def call(name, inputs):
-        return {"result": name} if name in TOOLS else {"error": "no such tool"}
+    queue = pd.DataFrame(columns=["run_id", "field", "answer"])
 
+    def call(name, inputs, run_id, tools):
+        if name == "propose_change":
+            queue.loc[len(queue)] = [run_id, "capacity", "A"]
+        return {"result": name} if name in tools else {"error": "no such tool"}
+
+    fields = ["capacity", "start_year"]
     monkeypatch.setattr(reconcile, "call_tool", call)
-    monkeypatch.setattr(reconcile, "get_case", lambda case_id: {})
+    monkeypatch.setattr(reconcile, "open_fields", lambda case_id: fields)
+    monkeypatch.setattr(reconcile, "load_queue", lambda: queue)
 
 
 def test_tool_results_go_back_together_after_claudes_request():
     asked = reply("tool_use", ask("a"), ask("b", "delete_case"))
-    claude = FakeClaude(asked, reply("end_turn", ANSWER))
+    claude = FakeClaude(asked, reply("end_turn", DONE))
     result = investigate("1-ST1", claude)
     question, request, results = claude.requests[1]["messages"]
     assert (question["role"], request["role"], results["role"]) == (
@@ -63,7 +72,13 @@ def test_tool_results_go_back_together_after_claudes_request():
     assert [r["tool_use_id"] for r in results["content"]] == ["a", "b"]
     assert [r["is_error"] for r in results["content"]] == [False, True]
     assert json.loads(results["content"][0]["content"]) == {"result": "get_case"}
-    assert (result["status"], result["answer"], result["steps"]) == ("answered", "A", 2)
+    assert (result["status"], result["steps"]) == ("finished", 2)
+
+
+def test_the_result_shows_which_fields_have_a_proposal():
+    asked = reply("tool_use", ask("a", "propose_change"))
+    result = investigate("1-ST1", FakeClaude(asked, reply("end_turn", DONE)))
+    assert result["answers"] == {"capacity": "A", "start_year": None}
 
 
 def test_an_agent_that_never_answers_is_stopped():
@@ -79,13 +94,27 @@ def test_the_cost_cap_stops_the_next_request():
     assert (result["steps"], result["cost_usd"]) == (1, 0.6)
 
 
-def test_a_cut_off_reply_is_not_reported_as_an_answer():
-    result = investigate("1-ST1", FakeClaude(reply("max_tokens", ask("a"), ANSWER)))
+def test_a_cut_off_reply_is_not_reported_as_finished():
+    result = investigate("1-ST1", FakeClaude(reply("max_tokens", ask("a"), DONE)))
     assert result["status"] == "stopped: max_tokens"
 
 
+def test_a_lost_connection_ends_the_case_and_keeps_its_cost():
+    class Offline(FakeClaude):
+        def create(self, **request):
+            if self.requests:
+                request = httpx2.Request("POST", "https://example.com")
+                raise anthropic.APIConnectionError(request=request)
+            return super().create(**request)
+
+    result = investigate("1-ST1", Offline(reply("tool_use", ask("a"))))
+    assert (result["status"], result["steps"]) == ("stopped: APIConnectionError", 1)
+    assert result["cost_usd"] > 0
+
+
 def test_claude_is_told_about_exactly_the_tools_that_exist():
-    assert [tool["name"] for tool in TOOL_DESCRIPTIONS] == list(TOOLS)
+    names = [tool["name"] for tool in TOOL_DESCRIPTIONS]
+    assert names == [*TOOLS, "propose_change"]
 
 
 def test_a_missing_key_stops_with_a_clear_message(monkeypatch):
