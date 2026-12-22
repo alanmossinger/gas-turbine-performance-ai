@@ -125,15 +125,15 @@ def manifest_entry(path: Path) -> dict:
         "file": relative.as_posix(),
         "dataset": relative.parent.as_posix(),
         "pulled_at_utc": pulled.isoformat(timespec="seconds"),
-        "rows": len(pd.read_parquet(path)),
+        "rows": len(pd.read_parquet(path)) if path.suffix == ".parquet" else None,
         "bytes": path.stat().st_size,
         "sha256": file_checksum(path),
     }
 
 
 def save_manifest() -> Path:
-    """Describe every raw Parquet file and write the list to MANIFEST.json."""
-    files = sorted(RAW_DIR.rglob("*.parquet"))
+    """Describe every raw data file and write the list to MANIFEST.json."""
+    files = sorted([*RAW_DIR.rglob("*.parquet"), *RAW_DIR.rglob("*.pdf")])
     entries = [manifest_entry(path) for path in files]
     MANIFEST_PATH.write_text(json.dumps(entries, indent=2))
     return MANIFEST_PATH
