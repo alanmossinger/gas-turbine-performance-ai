@@ -41,21 +41,21 @@ names are generic, and any real company would need to check it against what it a
 
 ```mermaid
 flowchart TB
-    SRC["<b>Source systems</b><br/>ERP and finance<br/>Project management<br/>Installed base<br/>Event calendar<br/>Plant data"]
+    SRC["<b>Source systems</b><br/>ERP and finance<br/>Project management<br/>Installed base<br/>Event calendar<br/>Plant data<br/><i>each has its own ID</i>"]
     INT["<b>Integration layer</b><br/>APIs, events, orchestration"]
     OWN(["Data owners<br/>and stewards"])
-    MDM["<b>Master data rules</b><br/>match, validate,<br/>assign ID, approve"]
-    CRM["<b>CRM: the master</b><br/>Customer, site, turbine<br/>Opportunity and case<br/>References to contract,<br/>project and finance"]
+    MDM["<b>Master data rules</b><br/>find by ID, match, validate<br/><b>ID cross-reference table</b>"]
+    CRM["<b>CRM: the master</b><br/><b>one enterprise ID</b> for each<br/>customer, site, turbine,<br/>opportunity, project<br/>Cases<br/>References to contract,<br/>progress and finance"]
     LAKE[("<b>Analytical platform</b><br/>history and transactions")]
     USE["Dashboards<br/>Predictive models<br/>AI agents"]
 
-    SRC <-->|"updates in,<br/>approved records out"| INT
-    INT -->|"incoming records"| MDM
+    SRC <-->|"each system uses<br/>its own ID"| INT
+    INT -->|"record + own ID"| MDM
     OWN -->|"decide conflicts"| MDM
     MDM <-->|"check and approve"| CRM
-    CRM ==>|"approved changes"| INT
-    INT -->|"history and<br/>transactions"| LAKE
-    CRM -->|"master records"| LAKE
+    CRM ==>|"approved record<br/>+ enterprise ID"| INT
+    INT -->|"history and transactions<br/>+ system's own ID"| LAKE
+    CRM -->|"master records<br/>+ ID table"| LAKE
     LAKE --> USE
     USE -.->|"recommendation,<br/>approved by a person"| CRM
 ```
@@ -63,7 +63,7 @@ flowchart TB
 ### How to read it
 
 1. **One place to create and correct.** Customers and turbines are created and corrected in
-   the CRM. The other systems receive the approved record and store its CRM ID.
+   the CRM. The other systems receive the approved record under their own ID.
 2. **Every record is checked.** The rules apply to records arriving from other systems and
    to records typed into the CRM.
 3. **One way out.** Approved changes leave the CRM through the integration layer. No system
@@ -73,15 +73,64 @@ flowchart TB
 5. **AI recommends, a person approves.** A model or agent can propose a case. It cannot
    change a master record by itself.
 
+### Where the IDs live: the cross-reference table
+
+Every system keeps its own ID. One **enterprise ID** links them, and a cross-reference table
+(also called an identity crosswalk) holds one row per system ID. The EPA and EIA rows are
+real, from this project's registry. All other values are invented.
+
+| Enterprise ID | Entity type | Source system | Source record ID | Status | Matched by |
+|---|---|---|---|---|---|
+| CUST-001 | Customer | CRM | CRM-10001 | active | created here |
+| CUST-001 | Customer | ERP | ERP-5421 | active | manual review |
+| SITE-001 | Site | CRM | CRM-20001 | active | created here |
+| SITE-001 | Site | EPA | 56799 | active | exact ID |
+| AST-001 | Asset | CRM | CRM-80001 | active | created here |
+| AST-001 | Asset | ERP | EQ-87421 | active | serial number |
+| AST-001 | Asset | EPA | 56799 / 1 | active | exact ID |
+| AST-001 | Asset | EIA | 56799 / 1 | active | exact ID |
+| OPP-001 | Opportunity | CRM | CRM-30001 | active | created here |
+| PRJ-001 | Project | Project management | PM-90001 | active | created here |
+| PRJ-001 | Project | ERP | WBS-45021 | active | exact ID |
+
+The full table also stores who approved each match, and the dates it is valid from and to.
+
+Rules for the table:
+
+1. **One meaning per source ID.** The combination of source system, entity type and source
+   record ID appears only once among active rows. Several source IDs may point to the same
+   enterprise ID, for example when the ERP holds the same turbine twice.
+2. **The enterprise ID never changes, is never reused, and carries no meaning.** Name, unit
+   number and serial number are fields, because they can change or repeat.
+3. **Nothing is deleted.** When two records are merged, the old row is marked retired.
+4. **The table says what is the same, not what belongs together.** That `AST-001` belongs to
+   `SITE-001` and `CUST-001` is stored on the asset record in the CRM.
+
+`AST-001` names the turbine position. The serial number names the machine installed in it,
+which can be swapped.
+
+How the integration uses it:
+
+1. **In:** a source sends a record with its own ID, and the table is searched for that ID.
+2. **Found:** the existing record is updated. **Not found:** the rules look for a match on
+   site, unit and serial number. A new enterprise ID is created only when nothing matches.
+3. **Out:** the table gives each target system's own ID, so the approved change reaches the
+   right record there.
+4. **Analysis:** costs, projects and plant data arrive with their own system's ID. The
+   analytical platform uses the table to add the enterprise ID, then joins on it.
+
+The table belongs to the master data layer. The integration layer reads it but is not the
+only place it is kept.
+
 ### Who is the master for what
 
 | Data | Created and corrected in | Other systems |
 |---|---|---|
-| Customer, site, turbine identity | CRM | Receive it and store the CRM ID |
+| Customer, site, turbine identity | CRM | Receive it under their own ID |
 | Opportunity, case | CRM | Refer to it by ID |
 | Costs, orders, invoices | ERP | CRM holds a reference only |
 | Project progress, outage dates | Project management | CRM holds a reference only |
-| Operating data and history | Plant systems | Analytical platform stores it, linked by turbine ID |
+| Operating data and history | Plant systems | Analytical platform stores it, linked by enterprise ID |
 
 The master data rules can run inside the CRM or in a separate master data tool. That choice
 depends on what the company already owns.
@@ -110,3 +159,5 @@ The usual format is an ADR (architecture decision record): a short file with a n
 - 2026-12-17: Level 1 context and Level 2 containers drafted. See decision 0001.
 - 2026-12-19: Screening step and reports store added; manifest shown as part of the raw zone. Schema check, retries and skip-if-present stay inside the ingest job (component level). See decision 0003.
 - 2026-12-21: Reference architecture for master data in a CRM added. Design only; the CRM and ERP parts are planned, not built.
+- 2026-12-21: IDs added to the reference architecture: one enterprise ID per customer, site, turbine and project, with a cross-reference table to each system's own ID.
+- 2026-12-22: Opportunity (`OPP-001`) added to the cross-reference table, and opportunity and project added to the CRM box in the diagram.
