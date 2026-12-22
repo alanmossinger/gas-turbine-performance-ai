@@ -26,7 +26,7 @@ ABBREVIATIONS = {
     "UTIL": "UTILITIES",
     "GEN": "GENERATION",
 }
-RULES = ["tax_id", "name", "clean_name"]  # safest first
+RULES = ("tax_id", "name", "clean_name")  # safest first
 
 
 def clean_names(names: pd.Series) -> pd.Series:
@@ -37,12 +37,14 @@ def clean_names(names: pd.Series) -> pd.Series:
     return cleaned
 
 
-def match_records(records: pd.DataFrame, crm: pd.DataFrame) -> pd.DataFrame:
+def match_records(
+    records: pd.DataFrame, crm: pd.DataFrame, rules: tuple[str, ...] = RULES
+) -> pd.DataFrame:
     """Each record's CRM ID and the rule that found it; the rest stay "no match"."""
     records = records.assign(clean_name=clean_names(records["name"]))
     crm = crm.assign(clean_name=clean_names(crm["name"]))
     result = records[["source_id"]].assign(crm_id=None, rule="no match")
-    for rule in RULES:
+    for rule in rules:
         found = match_by(records, crm, rule)
         if rule != "tax_id":  # an unknown tax ID is a question for a person
             found = found.where(records["tax_id"].isna())
