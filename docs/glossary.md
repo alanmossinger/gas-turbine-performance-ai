@@ -25,6 +25,10 @@
 | SHA-256 | Secure Hash Algorithm, 256-bit | A fingerprint of a file; any change to the file gives a different value. Stored in the manifest. |
 | SQL | Structured Query Language | The standard language for asking questions of tables in a database. |
 | URL | Uniform resource locator | A web address. |
+| BOM | Bill of materials | The list of parts and quantities that make up a product. |
+| CAMD | Clean Air Markets Division | The EPA group behind CAMPD; the prefix on the EPA columns in the crosswalk. |
+| MDM | Master data management | The rules, roles, and tools that keep master data agreed across systems. |
+| SCD | Slowly changing dimension | A rule for handling attributes that change over time, such as a plant's operator. |
 
 ## Stage 1: Data zones and platforms
 
@@ -149,3 +153,182 @@ supplier portal is read through an API with rate limits.
 In one sentence: I pick the integration style the source supports and the decision
 needs: files for big periodic extracts, APIs for controlled access, events only
 where someone must act within minutes, and batch for everything else.
+
+
+## Stage 3: Master data and data modeling
+
+The problem: three sources describe the same turbine and disagree. The EPA gives
+Greenland unit 1 a capacity of 184 MW and a start date of January 2011; the EIA gives
+190.4 MW and June 2011. Until one agreed record exists, every report can show a
+different number. Master data is that agreed record.
+
+### Master data terms
+
+| Term | One-sentence definition | Where it is in this repo | Common mistake |
+|---|---|---|---|
+| Master data | The shared, slowly changing record of the things a business runs on: assets, customers, materials. | `data/interim/unit_registry.parquet`, one row per turbine, built by `master_data.py`. | Letting each team keep its own list of assets. |
+| Reference data | Short lists of allowed codes that other data points to. | EIA codes: `NG` (natural gas), `GT` (simple-cycle gas turbine). | Typing free text ("Nat. Gas", "gas") instead of using the code. |
+| Transaction data | Records of events or measurements over time; many rows, always growing. | Hourly load and heat input from the EPA. | Repeating master data, such as the operator, on every row. |
+| Golden record | The one best version of a record, taking each field from its chosen source. | The registry: capacity and operator from the EIA, location from the EPA, both start dates kept. | Choosing one source for everything instead of deciding field by field. |
+| Cross-reference (xref) | A table that maps one system's ID for a thing to another system's ID. | The EPA-EIA crosswalk, read by `unit_generator_links`. | Joining on names. The EPA says "Vandolah Power Project"; the EIA says "Vandolah Power Station". |
+| Data domain | A subject area with its own rules and owner: customer, asset, product, material, supplier. | This project has one, the asset domain. | Organizing data by IT system instead of by business subject. |
+| Data owner | The business person accountable for what a domain's data means and whether it is right. | Not used: public data. The EPA and the EIA own their sources. | Making IT the owner. IT runs the system; the business owns the meaning. |
+
+### Data modeling terms
+
+| Term | One-sentence definition | Where it is in this repo | Common mistake |
+|---|---|---|---|
+| Entity | A thing we keep data about. | Plant, unit, generator. | Treating a unit and a generator as the same thing; one unit can feed two generators. |
+| Primary key | The column or columns that identify exactly one row. | `UNIT_KEY`: plant ID plus unit ID. "Unit 1" alone exists at many plants. | Using a name, which can change or repeat. |
+| Foreign key | A column that points to the primary key of another table. | To build: the unit key on each hourly row. | Not checking for orphans, rows that point to nothing. |
+| Cardinality | How many rows on one side match a row on the other: one-to-one, one-to-many, many-to-many. | `link_type`, set by `add_link_type`. | Joining without checking it; rows multiply and totals double. |
+| Normal form | Storing each fact once, in the table it belongs to. | Unit attributes are in the registry, not on every hourly row. | Copying a value to many places, then updating only some of them. |
+| Star schema | One fact table in the center, joined directly to descriptive tables around it. | To build: DuckDB with `fact_unit_hour`, `dim_unit`, `dim_plant`, `dim_date`. | Building it before knowing which questions it must answer. |
+| Fact and dimension | A fact table holds measurements; a dimension describes what they are about. | To build: hourly load is a fact; plant and operator are dimension attributes. | Adding up a dimension value, such as summing capacity over hours. |
+| Grain | What one row of a table stands for, in one sentence. | To build: "one row per unit per hour". | Mixing grains, such as hourly and daily rows, in one table. |
+| Slowly changing dimension (SCD) | A rule for what happens when an attribute changes: overwrite it (type 1) or add a new dated row (type 2). | Not built: the registry is one snapshot (EPA 2023, EIA 2024). A plant changing operator would need type 2. | Overwriting, so old results appear under the new operator. |
+
+### The four styles of master data
+
+| Style | How it works | Right choice when |
+|---|---|---|
+| Registry | Each system keeps its own records; a central table only links the IDs. | Systems cannot be changed and you need links quickly. |
+| Consolidation | Copies are combined into a golden record for reporting; the sources stay as they are. | The main need is analysis and reporting. |
+| Coexistence | The golden record is also sent back to the sources, which can still be edited. | Several systems must keep working and also agree. |
+| Centralized | Records are created and changed in one hub; every other system receives them. | Strict control is needed and the business accepts one process. |
+
+This project uses consolidation. The crosswalk links the IDs, and the registry combines
+the chosen fields for analysis. Nothing is written back to the EPA or the EIA.
+
+### How large companies do this
+
+Energy service business: the CRM knows a turbine by customer site, the ERP by equipment
+number, and the historian by sensor tag. The asset master links the three, so a service
+case, its parts orders, and its sensor data all refer to the same machine.
+
+Global manufacturer: plants may use different numbers for the same bearing. The material
+master gives it one number, so the company can see total stock and buy at one price. The
+bill of materials then lists which materials go into each product.
+
+### Questions and answers
+
+**Who owns the asset master, and what happens when the CRM and the ERP disagree?**
+
+The business owns it, not IT. In a turbine service company I would expect the owner to be
+the head of fleet or service operations, because their contracts and maintenance plans
+depend on it. IT runs the system.
+
+When the two disagree, nobody should have to argue case by case, because the rule is
+agreed beforehand, field by field. For example, the CRM wins for the customer contact and
+the ERP wins for the serial number. The mismatch is logged, someone corrects it in the
+system that was wrong, and the correction flows to the others. If no rule covers a field,
+the owner decides and the rule is written down.
+
+I did a small version of this. The EPA and the EIA disagree on a turbine's capacity, 184
+against 190.4 MW. I chose the EIA, because its form is the register of generators, and I
+kept both start dates because they answer different questions.
+
+**Two systems name the same turbine differently. How do you fix it?**
+
+I don't match on names. One plant in my data is "Vandolah Power Project" in one system
+and "Vandolah Power Station" in the other, and its unit GT101 is G101. I use a
+cross-reference table that maps one ID to the other, and I record how each match was
+made, so people know which links to trust. Then I check whether each link is one-to-one.
+If a turbine links to two generators, a simple join doubles its hours, so my code stops
+with an error. Whatever cannot be matched goes to a person to review.
+
+**What would you test in a master data table?**
+
+The failures that stay silent. First, one row per asset, or totals double. Second, IDs
+kept as text, because generator 001 stored as the number 1 no longer matches anything.
+Third, the link type, checked against cases where I already know the answer. None of
+these mistakes stops the program; each gives a table that looks right and is wrong.
+
+## Stage 3: Master data and data modeling
+
+The problem: three sources describe the same turbine and disagree. The EPA gives
+Greenland unit 1 a capacity of 184 MW and a start date of January 2011; the EIA gives
+190.4 MW and June 2011. Until one agreed record exists, every report can show a
+different number. Master data is that agreed record.
+
+### Master data terms
+
+| Term | One-sentence definition | Where it is in this repo | Common mistake |
+|---|---|---|---|
+| Master data | The shared, slowly changing record of the things a business runs on: assets, customers, materials. | `data/interim/unit_registry.parquet`, one row per turbine, built by `master_data.py`. | Letting each team keep its own list of assets. |
+| Reference data | Short lists of allowed codes that other data points to. | EIA codes: `NG` (natural gas), `GT` (simple-cycle gas turbine). | Typing free text ("Nat. Gas", "gas") instead of using the code. |
+| Transaction data | Records of events or measurements over time; many rows, always growing. | Hourly load and heat input from the EPA. | Repeating master data, such as the operator, on every row. |
+| Golden record | The one best version of a record, taking each field from its chosen source. | The registry: capacity and operator from the EIA, location from the EPA, both start dates kept. | Choosing one source for everything instead of deciding field by field. |
+| Cross-reference (xref) | A table that maps one system's ID for a thing to another system's ID. | The EPA-EIA crosswalk, read by `unit_generator_links`. | Joining on names. The EPA says "Vandolah Power Project"; the EIA says "Vandolah Power Station". |
+| Data domain | A subject area with its own rules and owner: customer, asset, product, material, supplier. | This project has one, the asset domain. | Organizing data by IT system instead of by business subject. |
+| Data owner | The business person accountable for what a domain's data means and whether it is right. | Not used: public data. The EPA and the EIA own their sources. | Making IT the owner. IT runs the system; the business owns the meaning. |
+
+### Data modeling terms
+
+| Term | One-sentence definition | Where it is in this repo | Common mistake |
+|---|---|---|---|
+| Entity | A thing we keep data about. | Plant, unit, generator. | Treating a unit and a generator as the same thing; one unit can feed two generators. |
+| Primary key | The column or columns that identify exactly one row. | `UNIT_KEY`: plant ID plus unit ID. "Unit 1" alone exists at many plants. | Using a name, which can change or repeat. |
+| Foreign key | A column that points to the primary key of another table. | To build: the unit key on each hourly row. | Not checking for orphans, rows that point to nothing. |
+| Cardinality | How many rows on one side match a row on the other: one-to-one, one-to-many, many-to-many. | `link_type`, set by `add_link_type`. | Joining without checking it; rows multiply and totals double. |
+| Normal form | Storing each fact once, in the table it belongs to. | Unit attributes are in the registry, not on every hourly row. | Copying a value to many places, then updating only some of them. |
+| Star schema | One fact table in the center, joined directly to descriptive tables around it. | To build: DuckDB with `fact_unit_hour`, `dim_unit`, `dim_plant`, `dim_date`. | Building it before knowing which questions it must answer. |
+| Fact and dimension | A fact table holds measurements; a dimension describes what they are about. | To build: hourly load is a fact; plant and operator are dimension attributes. | Adding up a dimension value, such as summing capacity over hours. |
+| Grain | What one row of a table stands for, in one sentence. | To build: "one row per unit per hour". | Mixing grains, such as hourly and daily rows, in one table. |
+| Slowly changing dimension (SCD) | A rule for what happens when an attribute changes: overwrite it (type 1) or add a new dated row (type 2). | Not built: the registry is one snapshot (EPA 2023, EIA 2024). A plant changing operator would need type 2. | Overwriting, so old results appear under the new operator. |
+
+### The four styles of master data
+
+| Style | How it works | Right choice when |
+|---|---|---|
+| Registry | Each system keeps its own records; a central table only links the IDs. | Systems cannot be changed and you need links quickly. |
+| Consolidation | Copies are combined into a golden record for reporting; the sources stay as they are. | The main need is analysis and reporting. |
+| Coexistence | The golden record is also sent back to the sources, which can still be edited. | Several systems must keep working and also agree. |
+| Centralized | Records are created and changed in one hub; every other system receives them. | Strict control is needed and the business accepts one process. |
+
+This project uses consolidation. The crosswalk links the IDs, and the registry combines
+the chosen fields for analysis. Nothing is written back to the EPA or the EIA.
+
+### How large companies do this
+
+Energy service business: the CRM knows a turbine by customer site, the ERP by equipment
+number, and the historian by sensor tag. The asset master links the three, so a service
+case, its parts orders, and its sensor data all refer to the same machine.
+
+Global manufacturer: plants may use different numbers for the same bearing. The material
+master gives it one number, so the company can see total stock and buy at one price. The
+bill of materials then lists which materials go into each product.
+
+### Questions and answers
+
+**Who owns the asset master, and what happens when the CRM and the ERP disagree?**
+
+The business owns it, not IT. In a turbine service company I would expect the owner to be
+the head of fleet or service operations, because their contracts and maintenance plans
+depend on it. IT runs the system.
+
+When the two disagree, nobody should have to argue case by case, because the rule is
+agreed beforehand, field by field. For example, the CRM wins for the customer contact and
+the ERP wins for the serial number. The mismatch is logged, someone corrects it in the
+system that was wrong, and the correction flows to the others. If no rule covers a field,
+the owner decides and the rule is written down.
+
+I did a small version of this. The EPA and the EIA disagree on a turbine's capacity, 184
+against 190.4 MW. I chose the EIA, because its form is the register of generators, and I
+kept both start dates because they answer different questions.
+
+**Two systems name the same turbine differently. How do you fix it?**
+
+I don't match on names. One plant in my data is "Vandolah Power Project" in one system
+and "Vandolah Power Station" in the other, and its unit GT101 is G101. I use a
+cross-reference table that maps one ID to the other, and I record how each match was
+made, so people know which links to trust. Then I check whether each link is one-to-one.
+If a turbine links to two generators, a simple join doubles its hours, so my code stops
+with an error. Whatever cannot be matched goes to a person to review.
+
+**What would you test in a master data table?**
+
+The failures that stay silent. First, one row per asset, or totals double. Second, IDs
+kept as text, because generator 001 stored as the number 1 no longer matches anything.
+Third, the link type, checked against cases where I already know the answer. None of
+these mistakes stops the program; each gives a table that looks right and is wrong.
