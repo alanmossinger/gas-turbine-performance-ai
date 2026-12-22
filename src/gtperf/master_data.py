@@ -1,8 +1,17 @@
 """Unit registry: one row per unit, built from EPA, the EPA-EIA crosswalk, and EIA-860."""
 
+from pathlib import Path
+
 import pandas as pd
 
-from gtperf.config import EIA860_YEAR, EPA_REGISTRY_YEAR, FACILITIES, RAW_DIR, STATE
+from gtperf.config import (
+    EIA860_YEAR,
+    EPA_REGISTRY_YEAR,
+    FACILITIES,
+    INTERIM_DIR,
+    RAW_DIR,
+    STATE,
+)
 
 
 def load_registry_sources() -> dict[str, pd.DataFrame]:
@@ -68,3 +77,53 @@ def add_link_type(links: pd.DataFrame) -> pd.DataFrame:
     return links.assign(
         link_type=(units > 1).map(word) + "-to-" + (generators > 1).map(word)
     )
+
+
+# EIA-860 column -> project standard name.
+EIA_COLUMNS = {
+    "Plant Code": "eia_plant_id",
+    "Generator ID": "eia_generator_id",
+    "Utility Name": "operator",
+    "Prime Mover": "prime_mover",
+    "Energy Source 1": "primary_fuel",
+    "Nameplate Capacity (MW)": "nameplate_mw",
+    "Summer Capacity (MW)": "summer_capacity_mw",
+    "Winter Capacity (MW)": "winter_capacity_mw",
+    "Operating Year": "eia_operating_year",
+    "Operating Month": "eia_operating_month",
+}
+
+
+def eia_generators(eia: pd.DataFrame) -> pd.DataFrame:
+    """EIA-860 generators with standard column names and numeric values."""
+    generators = eia[list(EIA_COLUMNS)].rename(columns=EIA_COLUMNS)
+    capacity = ["nameplate_mw", "summer_capacity_mw", "winter_capacity_mw"]
+    dates = ["eia_operating_year", "eia_operating_month"]
+    numeric = capacity + dates
+    generators[numeric] = generators[numeric].apply(pd.to_numeric, errors="coerce")
+    return generators.astype({"eia_plant_id": "int64", **dict.fromkeys(dates, "Int64")})
+
+
+def build_registry(sources: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """One row per project unit: EPA identity, crosswalk link, and EIA attributes."""
+    links = add_link_type(unit_generator_links(sources["crosswalk"]))
+    generators = eia_generators(sources["eia"])
+    registry = epa_units(sources["epa"]).merge(links, on=UNIT_KEY, how="left")
+    registry = registry.merge(
+        generators, on=GENERATOR_KEY, how="left", validate="many_to_one"
+    )
+    if registry.duplicated(UNIT_KEY).any():
+        raise ValueError("A unit has more than one generator; see link_type.")
+    return registry
+
+
+def save_registry(registry: pd.DataFrame) -> Path:
+    """Write the registry to the interim zone and return the file path."""
+    path = INTERIM_DIR / "unit_registry.parquet"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    registry.to_parquet(path, index=False)
+    return path
+
+
+if __name__ == "__main__":
+    print(f"saved {save_registry(build_registry(load_registry_sources()))}")
