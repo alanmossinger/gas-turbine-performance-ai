@@ -27,3 +27,7 @@ EIA860_YEAR = 2024  # last year in YEARS; plant attributes change slowly
 
 # Unit screening (decision 0002): keep units averaging at least this many hours a year.
 MIN_MEAN_HOURS = 1500
+
+# Master data conflicts: when EPA and EIA differ enough to need a look.
+MAX_CAPACITY_GAP = 0.05  # share of the EIA nameplate capacity
+MIN_START_YEAR_GAP = 2  # years

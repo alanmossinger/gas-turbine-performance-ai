@@ -46,6 +46,7 @@ def epa_units(epa: pd.DataFrame) -> pd.DataFrame:
 CROSSWALK_COLUMNS = {
     "CAMD_PLANT_ID": "epa_plant_id",
     "CAMD_UNIT_ID": "epa_unit_id",
+    "CAMD_GENERATOR_ID": "epa_generator_id",
     "EIA_PLANT_ID": "eia_plant_id",
     "EIA_GENERATOR_ID": "eia_generator_id",
     "MATCH_TYPE_GEN": "match_type",
