@@ -1,11 +1,12 @@
-# Gas Turbine Performance AI
+# Gas Turbine Salesforce AI Workflows
 
-Public data on U.S. gas turbines, turned into records and answers a service team can trust.
+**Master data, enterprise integration and decision support for a gas turbine service business.**
 
-The project asks what a turbine operator or manufacturer asks: is this unit burning as
-little fuel as it should, did the last outage improve it, and how does the answer reach the
-people who act on it? It is being built in stages. **The first finished piece is the master
-data agent below. The performance models come next.**
+The project asks: which planned installations are ready, what blocks the others, and can the
+people who decide trust the data? It uses public U.S. energy data and a free Salesforce practice
+org. It is being built in stages. **The first finished piece is the master data agent below.**
+[The implementation plan](docs/implementation_plan.md) shows what comes next. This is an
+independent portfolio project, built with AI help.
 
 ## Master data agent
 
@@ -71,6 +72,15 @@ Each case also has a step limit and a cost limit, and every tool call is logged.
 The reasons behind this design are in
 [decision record 0004](docs/decisions/0004-rules-agent-and-person.md).
 
+## Do planned gas turbines start on time?
+
+Mostly not. In 72 monthly EIA lists, **17% of planned U.S. gas turbines were running by the first
+planned month, and 62% a year later.** Turbines already under construction catch up; many of the
+others are canceled. EIA does not say why a date moved.
+[Full report and limits](reports/planned_projects.md).
+
+![Share of turbines running after the first planned date](reports/figures/stage1_planned_start_dates.png)
+
 ## Project status
 
 | Part | Status |
@@ -78,16 +88,22 @@ The reasons behind this design are in
 | Data gathering: EPA, EIA and weather, with checks and a manifest | Done for one plant with two sister units, 2019 to 2024 |
 | SQL database of hourly operation, with five example queries | Done for the same plant |
 | Master data agent, review page and CRM load | Working; 55 conflicts not researched yet |
-| Heat rate and output models, and a test of whether an outage improved a unit | Planned |
-| Agent that answers performance questions | Planned |
-| Port to Databricks | Planned |
+| Data contract and readiness report for the hourly data | Done for the same plant |
+| Planned gas turbines in the U.S.: do they start on time? | Done, from 72 monthly EIA files |
+| Baseline: every number recomputed from the files | Done, with Salesforce read back |
+| Salesforce as the master system, with projects and enterprise IDs | Planned |
+| Simulated ERP, project, calendar and finance systems | Planned |
+| Salesforce Flow and dashboard for blocked installations | Planned |
+| Prediction, planning and project agents | Planned |
 
 ## Limits
 
 - **Public data only.** There are no sensors from inside the turbine, and load is measured
   before the plant's own use.
-- **The CRM is a free Salesforce practice org,** not a company system. The load goes one way:
-  nothing is sent back to the sources.
+- **The 206 generators are not all of Florida's.** 15 of 187 turbine units have no link between
+  EPA and EIA, and most of them were built since 2018. They are listed, not guessed.
+- **The CRM is a free Salesforce practice org,** not a company system. The load only
+  adds new records, and nothing is sent back to the sources.
 - **The test is small.** It has 15 answers. The labels were drafted with an AI model and
   checked by one reviewer, and the rules were written after studying these same Florida cases.
 - **One person reviewed everything.** 28 of the 34 decisions were approved in two groups, not
@@ -100,8 +116,8 @@ The reasons behind this design are in
 You need Python 3.11 or later. The tests need no keys and no downloads.
 
 ```
-git clone https://github.com/alanmossinger/gas-turbine-performance-ai.git
-cd gas-turbine-performance-ai
+git clone https://github.com/alanmossinger/gas-turbine-salesforce-ai-workflows.git
+cd gas-turbine-salesforce-ai-workflows
 python -m venv .venv
 .venv\Scripts\activate          # macOS or Linux: source .venv/bin/activate
 pip install -e ".[dev]"
@@ -119,19 +135,33 @@ To rebuild the results, copy `.env.example` to `.env` and add a free
 | 4. Send the rules' answers to the review queue | `python -m gtperf.rule_proposals` |
 | 5. Research one case with the agent (paid, needs a Claude API key) | `python -m gtperf.agent.reconcile 7873-3` |
 | 6. Review the answers | `streamlit run src/gtperf/review_page.py` |
-| 7. Preview the CRM load; add `load` to send it | `python -m gtperf.integration.crm` |
+| 7. Preview the new records for Salesforce; add `load` to send them | `python -m gtperf.integration.crm` |
 | 8. Build the unit registry | `python -m gtperf.master_data` |
 | 9. Check and label every hour of operation | `python -m gtperf.readiness` |
-| 10. Build the SQL database and run its queries | `python -m gtperf.warehouse` |
+| 10. Write the readiness report | `python -m gtperf.readiness_report` |
+| 11. Build the SQL database and run its queries | `python -m gtperf.warehouse` |
+| 12. Compare Salesforce with the golden record, read only | `python -m gtperf.integration.crm_check` |
+| 13. Download 72 monthly EIA files (742 MB) | `python -m gtperf.eia860m` |
+| 14. Read them into one table | `python -m gtperf.planned` |
+| 15. Follow every planned gas turbine | `python -m gtperf.schedule` |
+| 16. Write the report on planned start dates | `python -m gtperf.schedule_report` |
+| 17. Recompute the headline numbers | `python -m gtperf.baseline` |
 
-Step 7 needs a free Salesforce org. [The setup guide](docs/crm_setup.md) explains how. The
+Steps 7 and 12 need a free Salesforce org. [The setup guide](docs/crm_setup.md) explains how. The
 decision log is not in the repo, so a fresh copy starts with every conflict open.
 
 ## Where to look
 
+- [Implementation plan](docs/implementation_plan.md) and [current state](docs/current_state.md): what is
+  built, what is not, and the known problems.
+- [Baseline](reports/stage_00_baseline.md) and [evidence ledger](reports/evidence_ledger.csv): every number and its source.
+- [Data foundation](reports/stage_01_data.md): how incomplete records are held back, and what is missing.
+- [Planned gas turbines](reports/planned_projects.md): how often they start on the first planned date.
+- [Salesforce as the master](docs/salesforce_master.md): the design, who owns each field, and the steps.
 - [Architecture](docs/architecture.md): diagrams from the whole system down to the agent.
 - [Decision records](docs/decisions): what was chosen, what was not, and why.
 - [Data gathering notebook](notebooks/01_data_gathering.ipynb): the sources and first findings.
+- [Data readiness](reports/readiness.md): is the hourly data good enough to model?
 - [Unit screening](reports/unit_screening.md): how the turbines were chosen.
 - [SQL](sql): the database tables and five example queries.
 - [Data model](docs/data_model.md): the table diagram and how changes over time are handled.
@@ -140,6 +170,6 @@ decision log is not in the repo, so a fresh copy starts with every conflict open
 
 ## Sources
 
-EPA Clean Air Markets data, the EPA-EIA Power Sector Data Crosswalk, EIA Form 860, and Florida
+EPA Clean Air Markets data, the EPA-EIA Power Sector Data Crosswalk, EIA Forms 860 and 860M, and Florida
 utilities' ten-year site plans. Weather data by [Open-Meteo.com](https://open-meteo.com/),
 licensed CC BY 4.0.

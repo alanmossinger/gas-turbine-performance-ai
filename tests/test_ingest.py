@@ -1,6 +1,9 @@
 """Tests for gtperf.ingest."""
 
+import json
+
 import pandas as pd
+import pytest
 
 from gtperf import ingest
 from gtperf.ingest import HOURLY_SCHEMA, check_schema
@@ -41,3 +44,28 @@ def test_good_table_is_saved(tmp_path, monkeypatch):
     result = ingest.pull_if_missing("epa/hourly/good.parquet", make_hourly_table, HOURLY_SCHEMA)
     assert result == tmp_path / "epa/hourly/good.parquet"
     assert result.exists()
+
+
+def test_the_manifest_adds_new_files_and_notices_a_changed_one(tmp_path, monkeypatch):
+    monkeypatch.setattr(ingest, "RAW_DIR", tmp_path)
+    monkeypatch.setattr(ingest, "MANIFEST_PATH", tmp_path / "MANIFEST.json")
+    ingest.save_raw(make_hourly_table(), "a.parquet")
+    first = json.loads(ingest.save_manifest().read_text(encoding="utf-8"))
+    ingest.save_raw(make_hourly_table(), "b.parquet")
+    second = json.loads(ingest.save_manifest().read_text(encoding="utf-8"))
+    assert second[0] == first[0]
+    assert [entry["file"] for entry in second] == ["a.parquet", "b.parquet"]
+
+    ingest.save_raw(make_hourly_table().assign(hour=1), "a.parquet")
+    with pytest.raises(ValueError, match="a.parquet"):
+        ingest.save_manifest()
+    assert json.loads((tmp_path / "MANIFEST.json").read_text()) == second
+
+
+def test_a_deleted_raw_file_keeps_its_manifest_entry(tmp_path, monkeypatch):
+    monkeypatch.setattr(ingest, "RAW_DIR", tmp_path)
+    monkeypatch.setattr(ingest, "MANIFEST_PATH", tmp_path / "MANIFEST.json")
+    path = ingest.save_raw(make_hourly_table(), "a.parquet")
+    ingest.save_manifest()
+    path.unlink()
+    assert len(json.loads(ingest.save_manifest().read_text(encoding="utf-8"))) == 1

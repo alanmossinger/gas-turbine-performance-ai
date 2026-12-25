@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>One ID in another system, and the master record it means.</description>
+    <fields>
+        <fullName>Account__c</fullName>
+        <deleteConstraint>Restrict</deleteConstraint>
+        <label>Account</label>
+        <referenceTo>Account</referenceTo>
+        <relationshipLabel>System References</relationshipLabel>
+        <relationshipName>System_References</relationshipName>
+        <required>false</required>
+        <type>Lookup</type>
+    </fields>
+    <fields>
+        <fullName>Asset__c</fullName>
+        <deleteConstraint>Restrict</deleteConstraint>
+        <label>Asset</label>
+        <referenceTo>Asset</referenceTo>
+        <relationshipLabel>System References</relationshipLabel>
+        <relationshipName>System_References</relationshipName>
+        <required>false</required>
+        <type>Lookup</type>
+    </fields>
+    <fields>
+        <fullName>Installation_Project__c</fullName>
+        <deleteConstraint>Restrict</deleteConstraint>
+        <label>Installation Project</label>
+        <referenceTo>Installation_Project__c</referenceTo>
+        <relationshipLabel>System References</relationshipLabel>
+        <relationshipName>System_References</relationshipName>
+        <required>false</required>
+        <type>Lookup</type>
+    </fields>
+    <fields>
+        <fullName>Matched_By__c</fullName>
+        <label>Matched By</label>
+        <inlineHelpText>How the link was made.</inlineHelpText>
+        <required>true</required>
+        <type>Picklist</type>
+        <valueSet>
+            <restricted>true</restricted>
+            <valueSetDefinition>
+                <sorted>false</sorted>
+                <value>
+                    <fullName>Exact ID</fullName>
+                    <default>false</default>
+                    <label>Exact ID</label>
+                </value>
+                <value>
+                    <fullName>Crosswalk</fullName>
+                    <default>false</default>
+                    <label>Crosswalk</label>
+                </value>
+                <value>
+                    <fullName>Person</fullName>
+                    <default>false</default>
+                    <label>Person</label>
+                </value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+    <fields>
+        <fullName>Opportunity__c</fullName>
+        <deleteConstraint>Restrict</deleteConstraint>
+        <label>Opportunity</label>
+        <referenceTo>Opportunity</referenceTo>
+        <relationshipLabel>System References</relationshipLabel>
+        <relationshipName>System_References</relationshipName>
+        <required>false</required>
+        <type>Lookup</type>
+    </fields>
+    <fields>
+        <fullName>Reference_Key__c</fullName>
+        <externalId>true</externalId>
+        <label>Reference Key</label>
+        <inlineHelpText>System, entity and ID joined by |. A retired link adds its number.</inlineHelpText>
+        <length>255</length>
+        <required>true</required>
+        <type>Text</type>
+        <unique>true</unique>
+        <caseSensitive>true</caseSensitive>
+    </fields>
+    <fields>
+        <fullName>Entity__c</fullName>
+        <label>Entity</label>
+        <inlineHelpText>The kind of record the ID means.</inlineHelpText>
+        <required>true</required>
+        <type>Picklist</type>
+        <valueSet>
+            <restricted>true</restricted>
+            <valueSetDefinition>
+                <sorted>false</sorted>
+                <value>
+                    <fullName>Account</fullName>
+                    <default>false</default>
+                    <label>Account</label>
+                </value>
+                <value>
+                    <fullName>Asset</fullName>
+                    <default>false</default>
+                    <label>Asset</label>
+                </value>
+                <value>
+                    <fullName>Opportunity</fullName>
+                    <default>false</default>
+                    <label>Opportunity</label>
+                </value>
+                <value>
+                    <fullName>Project</fullName>
+                    <default>false</default>
+                    <label>Project</label>
+                </value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+    <fields>
+        <fullName>Source_Record_ID__c</fullName>
+        <label>Source Record ID</label>
+        <inlineHelpText>The ID exactly as the other system writes it.</inlineHelpText>
+        <length>120</length>
+        <required>true</required>
+        <type>Text</type>
+    </fields>
+    <fields>
+        <fullName>Source_System__c</fullName>
+        <label>Source System</label>
+        <inlineHelpText>The system that issued the ID.</inlineHelpText>
+        <required>true</required>
+        <type>Picklist</type>
+        <valueSet>
+            <restricted>true</restricted>
+            <valueSetDefinition>
+                <sorted>false</sorted>
+                <value>
+                    <fullName>EIA</fullName>
+                    <default>false</default>
+                    <label>EIA</label>
+                </value>
+                <value>
+                    <fullName>EPA</fullName>
+                    <default>false</default>
+                    <label>EPA</label>
+                </value>
+                <value>
+                    <fullName>DEMO ERP</fullName>
+                    <default>false</default>
+                    <label>DEMO ERP</label>
+                </value>
+                <value>
+                    <fullName>DEMO Project</fullName>
+                    <default>false</default>
+                    <label>DEMO Project</label>
+                </value>
+                <value>
+                    <fullName>DEMO Calendar</fullName>
+                    <default>false</default>
+                    <label>DEMO Calendar</label>
+                </value>
+                <value>
+                    <fullName>DEMO Finance</fullName>
+                    <default>false</default>
+                    <label>DEMO Finance</label>
+                </value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+    <fields>
+        <fullName>Status__c</fullName>
+        <label>Status</label>
+        <inlineHelpText>Retired links are kept, never deleted.</inlineHelpText>
+        <required>true</required>
+        <type>Picklist</type>
+        <valueSet>
+            <restricted>true</restricted>
+            <valueSetDefinition>
+                <sorted>false</sorted>
+                <value>
+                    <fullName>Active</fullName>
+                    <default>true</default>
+                    <label>Active</label>
+                </value>
+                <value>
+                    <fullName>Retired</fullName>
+                    <default>false</default>
+                    <label>Retired</label>
+                </value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+    <fields>
+        <fullName>Valid_From__c</fullName>
+        <label>Valid From</label>
+        <inlineHelpText>First day the link is valid.</inlineHelpText>
+        <required>true</required>
+        <type>Date</type>
+    </fields>
+    <fields>
+        <fullName>Valid_To__c</fullName>
+        <label>Valid To</label>
+        <inlineHelpText>Last day the link was valid. Empty while active.</inlineHelpText>
+        <required>false</required>
+        <type>Date</type>
+    </fields>
+    <label>System Reference</label>
+    <nameField>
+        <displayFormat>REF-{000000}</displayFormat>
+        <label>Reference Number</label>
+        <type>AutoNumber</type>
+    </nameField>
+    <pluralLabel>System References</pluralLabel>
+    <sharingModel>ReadWrite</sharingModel>
+    <validationRules>
+        <fullName>One_Master_Record</fullName>
+        <active>true</active>
+        <description>A reference means exactly one record, of the kind it names</description>
+        <errorConditionFormula>OR(ISBLANK(Account__c) = ISPICKVAL(Entity__c, "Account"), ISBLANK(Asset__c) = ISPICKVAL(Entity__c, "Asset"), ISBLANK(Opportunity__c) = ISPICKVAL(Entity__c, "Opportunity"), ISBLANK(Installation_Project__c) = ISPICKVAL(Entity__c, "Project"))</errorConditionFormula>
+        <errorMessage>Fill in one record only, of the kind chosen in Entity.</errorMessage>
+    </validationRules>
+    <validationRules>
+        <fullName>Key_Matches_Its_Parts</fullName>
+        <active>true</active>
+        <description>The unique key always says what the fields say</description>
+        <errorConditionFormula>Reference_Key__c &lt;&gt; TEXT(Source_System__c) &amp; "|" &amp; TEXT(Entity__c) &amp; "|" &amp; Source_Record_ID__c &amp; IF(ISPICKVAL(Status__c, "Retired"), "|" &amp; Name, "")</errorConditionFormula>
+        <errorMessage>The key is the system, the entity and the ID, joined by |. Add the reference number when it is retired.</errorMessage>
+    </validationRules>
+    <validationRules>
+        <fullName>Retired_Has_An_End</fullName>
+        <active>true</active>
+        <description>A retired link says when it ended</description>
+        <errorConditionFormula>ISPICKVAL(Status__c, "Retired") = ISBLANK(Valid_To__c)</errorConditionFormula>
+        <errorMessage>Fill in Valid To when the link is retired, and only then.</errorMessage>
+    </validationRules>
+</CustomObject>

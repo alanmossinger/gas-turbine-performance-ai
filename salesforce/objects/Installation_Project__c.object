@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>An invented turbine installation. Milestones and costs stay in their own systems.</description>
+    <fields>
+        <fullName>Enterprise_ID__c</fullName>
+        <externalId>true</externalId>
+        <label>Enterprise ID</label>
+        <inlineHelpText>Issued by Salesforce. It never changes and carries no meaning.</inlineHelpText>
+        <displayFormat>PRJ-{000000}</displayFormat>
+        <type>AutoNumber</type>
+    </fields>
+    <fields>
+        <fullName>Account__c</fullName>
+        <deleteConstraint>Restrict</deleteConstraint>
+        <label>Account</label>
+        <referenceTo>Account</referenceTo>
+        <relationshipLabel>Installation Projects</relationshipLabel>
+        <relationshipName>Installation_Projects</relationshipName>
+        <required>true</required>
+        <type>Lookup</type>
+    </fields>
+    <fields>
+        <fullName>Opportunity__c</fullName>
+        <deleteConstraint>Restrict</deleteConstraint>
+        <label>Opportunity</label>
+        <referenceTo>Opportunity</referenceTo>
+        <relationshipLabel>Installation Projects</relationshipLabel>
+        <relationshipName>Installation_Projects</relationshipName>
+        <required>false</required>
+        <type>Lookup</type>
+    </fields>
+    <fields>
+        <fullName>Asset__c</fullName>
+        <deleteConstraint>Restrict</deleteConstraint>
+        <label>Asset</label>
+        <referenceTo>Asset</referenceTo>
+        <relationshipLabel>Installation Projects</relationshipLabel>
+        <relationshipName>Installation_Projects</relationshipName>
+        <required>false</required>
+        <type>Lookup</type>
+    </fields>
+    <fields>
+        <fullName>Target_Date__c</fullName>
+        <label>Target Date</label>
+        <inlineHelpText>The installation date promised to the customer.</inlineHelpText>
+        <required>true</required>
+        <type>Date</type>
+    </fields>
+    <fields>
+        <fullName>Readiness__c</fullName>
+        <label>Readiness</label>
+        <inlineHelpText>Can the installation start on the target date?</inlineHelpText>
+        <required>true</required>
+        <type>Picklist</type>
+        <valueSet>
+            <restricted>true</restricted>
+            <valueSetDefinition>
+                <sorted>false</sorted>
+                <value>
+                    <fullName>Not assessed</fullName>
+                    <default>true</default>
+                    <label>Not assessed</label>
+                </value>
+                <value>
+                    <fullName>Ready</fullName>
+                    <default>false</default>
+                    <label>Ready</label>
+                </value>
+                <value>
+                    <fullName>At risk</fullName>
+                    <default>false</default>
+                    <label>At risk</label>
+                </value>
+                <value>
+                    <fullName>Blocked</fullName>
+                    <default>false</default>
+                    <label>Blocked</label>
+                </value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+    <label>Installation Project</label>
+    <nameField>
+        <label>Project Name</label>
+        <type>Text</type>
+    </nameField>
+    <pluralLabel>Installation Projects</pluralLabel>
+    <sharingModel>ReadWrite</sharingModel>
+    <validationRules>
+        <fullName>Demo_Project</fullName>
+        <active>true</active>
+        <description>Projects are invented and never belong to a public operator</description>
+        <errorConditionFormula>OR(NOT(BEGINS(Name, "DEMO-")), NOT(ISPICKVAL(Account__r.Record_Source__c, "Demo")))</errorConditionFormula>
+        <errorMessage>A project name starts with DEMO-, and its account is a demo account.</errorMessage>
+    </validationRules>
+    <validationRules>
+        <fullName>Same_Customer</fullName>
+        <active>true</active>
+        <description>The asset and opportunity belong to the project's customer</description>
+        <errorConditionFormula>OR(AND(NOT(ISBLANK(Asset__c)), Asset__r.AccountId &lt;&gt; Account__c), AND(NOT(ISBLANK(Opportunity__c)), Opportunity__r.AccountId &lt;&gt; Account__c))</errorConditionFormula>
+        <errorMessage>The asset and the opportunity must belong to the project's account.</errorMessage>
+    </validationRules>
+</CustomObject>

@@ -1,0 +1,86 @@
+"""Tests for the Salesforce setup files in salesforce/. Nothing here reaches Salesforce."""
+
+import re
+from xml.etree import ElementTree
+
+from gtperf.config import PROJECT_ROOT
+from gtperf.integration.crm import CUSTOM_FIELDS
+
+FOLDER = PROJECT_ROOT / "salesforce"
+NAMESPACE = "{http://soap.sforce.com/2006/04/metadata}"
+MADE_BY_HAND = {f"{name}.{f}" for name, fields in CUSTOM_FIELDS.items() for f in fields}
+
+
+def read(path) -> ElementTree.Element:
+    """One setup file, without the namespace in front of every tag."""
+    root = ElementTree.parse(path).getroot()
+    for element in root.iter():
+        element.tag = element.tag.removeprefix(NAMESPACE)
+    return root
+
+
+OBJECTS = {path.stem: read(path) for path in (FOLDER / "objects").glob("*.object")}
+PERMISSIONS = read(FOLDER / "permissionsets/Master_Data_Integration.permissionset")
+
+
+def names(tag: str) -> set[str]:
+    """Object.name of every field or rule in the setup files."""
+    return {
+        f"{name}.{item.findtext('fullName')}"
+        for name, root in OBJECTS.items()
+        for item in root.findall(tag)
+    }
+
+
+def test_the_package_lists_every_file_and_nothing_else():
+    package = {
+        types.findtext("name"): {member.text for member in types.findall("members")}
+        for types in read(FOLDER / "package.xml").findall("types")
+    }
+    custom = {name for name in OBJECTS if name.endswith("__c")}
+    assert package["CustomObject"] == custom
+    on_standard = {n for n in names("fields") if n.split(".")[0] not in custom}
+    assert package["CustomField"] == on_standard
+    rules = {n for n in names("validationRules") if n.split(".")[0] not in custom}
+    assert package["ValidationRule"] == rules
+
+
+def test_every_rule_uses_fields_that_exist():
+    known = {name.split(".")[1] for name in names("fields") | MADE_BY_HAND}
+    for name, root in OBJECTS.items():
+        for rule in root.findall("validationRules"):
+            formula = rule.findtext("errorConditionFormula")
+            used = set(re.findall(r"\w+__c", formula))
+            assert used <= known, (name, rule.findtext("fullName"))
+            assert formula.count("(") == formula.count(")")
+
+
+def test_each_master_record_has_an_id_that_only_salesforce_issues():
+    prefixes = {}
+    for name, root in OBJECTS.items():
+        for field in root.findall("fields"):
+            if field.findtext("fullName") == "Enterprise_ID__c":
+                assert field.findtext("type") == "AutoNumber"
+                assert field.findtext("externalId") == "true"
+                prefixes[name] = field.findtext("displayFormat")
+    assert prefixes == {
+        "Account": "CUST-{000000}",
+        "Asset": "AST-{000000}",
+        "Opportunity": "OPP-{000000}",
+        "Installation_Project__c": "PRJ-{000000}",
+    }
+
+
+def test_the_integration_user_can_add_but_never_change_or_delete():
+    for rights in PERMISSIONS.findall("objectPermissions"):
+        for right in ("allowEdit", "allowDelete", "modifyAllRecords"):
+            assert rights.findtext(right) == "false", rights.findtext("object")
+    fields = {f.findtext("field") for f in PERMISSIONS.findall("fieldPermissions")}
+    assert fields <= names("fields") | MADE_BY_HAND
+
+
+def test_the_setup_files_name_no_org():
+    for path in FOLDER.rglob("*.*"):
+        assert "salesforce.com/" not in path.read_text(encoding="utf-8").replace(
+            "soap.sforce.com/", ""
+        )

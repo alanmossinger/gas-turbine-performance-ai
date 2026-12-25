@@ -2,9 +2,16 @@
 
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
-from gtperf.config import INTERIM_DIR, MAX_CAPACITY_GAP, MIN_START_YEAR_GAP
+from gtperf.config import (
+    EIA860_YEAR,
+    FIRST_START_YEAR,
+    INTERIM_DIR,
+    MAX_CAPACITY_GAP,
+    MIN_START_YEAR_GAP,
+)
 from gtperf.master_data import (
     EPA_COLUMNS,
     GENERATOR_KEY,
@@ -73,7 +80,7 @@ def compare_generators(sources: dict[str, pd.DataFrame]) -> pd.DataFrame:
         links, on=[*UNIT_KEY, "epa_generator_id"]
     )
     eia = eia_generators(sources["eia"])
-    pairs = pairs.merge(eia, on=GENERATOR_KEY)
+    pairs = pairs.merge(eia, on=GENERATOR_KEY, validate="many_to_one")
     mw_gap = (pairs["epa_mw"] - pairs["nameplate_mw"]).abs() / pairs["nameplate_mw"]
     year_gap = (pairs["epa_start_year"] - pairs["eia_operating_year"]).abs()
     pairs = pairs.assign(capacity_gap=mw_gap, start_year_gap=year_gap)
@@ -84,10 +91,47 @@ def compare_generators(sources: dict[str, pd.DataFrame]) -> pd.DataFrame:
     return generators.join(gas_turbine_year_gap(generators, eia), on=GENERATOR_KEY)
 
 
+def unmatched_generators(sources: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """The EPA generators that the comparison cannot use, and why."""
+    links = unit_generator_links(sources["crosswalk"])
+    known = eia_generators(sources["eia"])[GENERATOR_KEY]
+    rows = epa_generators(sources["epa"]).merge(
+        links, on=[*UNIT_KEY, "epa_generator_id"], how="left"
+    )
+    rows = rows.merge(known, on=GENERATOR_KEY, how="left", indicator="in_eia")
+    reason = np.where(
+        rows["eia_generator_id"].isna(), "not in the crosswalk", "not in EIA-860"
+    )
+    columns = [*UNIT_KEY, "epa_generator_id", "plant_name", "epa_mw", "epa_start_year"]
+    missing = rows["in_eia"] == "left_only"
+    rows = rows.assign(reason=reason)
+    return rows.loc[missing, [*columns, "reason"]].reset_index(drop=True)
+
+
+def unusable_values(generators: pd.DataFrame) -> pd.DataFrame:
+    """True where a field cannot be compared: a value is missing or impossible."""
+    capacity = generators[["epa_mw", "nameplate_mw"]].astype(float)
+    year = generators[["epa_start_year", "eia_operating_year"]].astype(float)
+    good_capacity = np.isfinite(capacity) & (capacity > 0)
+    good_year = (year >= FIRST_START_YEAR) & (year <= EIA860_YEAR)
+    return pd.DataFrame(
+        {
+            "capacity": ~good_capacity.all(axis=1),
+            "start_year": ~good_year.all(axis=1),
+        }
+    )
+
+
 def find_exceptions(generators: pd.DataFrame) -> pd.DataFrame:
-    """The generators that break a rule, with a case ID and the reason."""
+    """The generators whose two values differ, with a case ID and the reason.
+
+    A value that cannot be compared is not a conflict. The golden record holds it back.
+    """
+    unusable = unusable_values(generators)
     capacity = generators["capacity_gap"] > MAX_CAPACITY_GAP
+    capacity = capacity.fillna(False).astype(bool) & ~unusable["capacity"]
     year = generators["start_year_gap"] >= MIN_START_YEAR_GAP
+    year = year.fillna(False).astype(bool) & ~unusable["start_year"]
     issue = pd.Series("capacity", index=generators.index)
     issue = issue.where(capacity, "start_year")
     issue = issue.mask(capacity & year, "capacity + start_year")
@@ -104,7 +148,20 @@ def save_exceptions(exceptions: pd.DataFrame) -> Path:
     return path
 
 
+def save_unmatched(unmatched: pd.DataFrame) -> Path:
+    """Write the EPA generators with no EIA partner and return the file path."""
+    path = INTERIM_DIR / "unmatched.parquet"
+    unmatched.to_parquet(path, index=False)
+    return path
+
+
 if __name__ == "__main__":
-    cases = find_exceptions(compare_generators(load_registry_sources()))
+    sources = load_registry_sources()
+    generators = compare_generators(sources)
+    cases = find_exceptions(generators)
     print(cases["issue"].value_counts().to_string())
     print(f"saved {len(cases)} cases to {save_exceptions(cases)}")
+    print("values that cannot be compared:", int(unusable_values(generators).sum().sum()))
+    unmatched = unmatched_generators(sources)
+    print(unmatched.drop_duplicates(UNIT_KEY)["reason"].value_counts().to_string())
+    print(f"saved {len(unmatched)} unmatched rows to {save_unmatched(unmatched)}")

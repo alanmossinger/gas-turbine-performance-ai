@@ -19,6 +19,8 @@ One name, one unit and one meaning for each column, across the whole project.
 | Golden record | one EIA generator | `generator_key` |
 | Hourly operation | one unit in one hour | `epa_plant_id` + `epa_unit_id` + `date` + `hour` |
 | Hourly weather | one plant in one hour | `epa_plant_id` + `time_utc` |
+| Planned generators | one planned generator in one monthly list | `plant_id` + `generator_id` + `month` |
+| Planned turbines | one planned gas turbine | `plant_id` + `generator_id` |
 
 The SQL tables use one short key for a unit: `unit_key`, for example `56799-1`. It is the EPA plant
 ID and unit ID joined by a hyphen.
@@ -76,6 +78,7 @@ File: `data/interim/golden_record.parquet`. Built by `src/gtperf/golden_record.p
 
 Files: `data/raw/epa/hourly/`, one per plant and year, with EPA's names. The checked table with the
 standard names is `data/interim/unit_hours.parquet`, built by `src/gtperf/readiness.py`.
+It is saved only if it keeps the data contract in `src/gtperf/contracts.py`.
 
 | Column | Unit | Meaning | EPA column |
 |---|---|---|---|
@@ -134,6 +137,23 @@ Files: `data/raw/open_meteo/hourly/`, one per plant and year.
 
 Operation is in local standard time and weather is in UTC. Florida's Eastern time zone is 5
 hours behind UTC all year in standard time, so the weather is shifted before the two are joined.
+
+## Planned turbines
+
+File: `data/processed/planned_turbines.parquet`, built from the monthly EIA-860M files. Dates are
+whole months, stored as a number: year times 12, plus the month minus 1. Subtracting two of them gives
+the months between.
+
+| Column | Unit | Meaning |
+|---|---|---|
+| `plant_id`, `generator_id` | | EIA's IDs, as on the planned list |
+| `capacity_mw` | MW | Nameplate capacity on the last planned list |
+| `first_stage` | | EIA's stage when first listed, from `(P)` planned to `(TS)` construction complete |
+| `first_listed`, `last_listed` | month | First and last monthly list with this turbine |
+| `first_plan`, `last_plan` | month | Planned start date on those two lists |
+| `started` | month | Month commercial operation began; empty if it has not |
+| `outcome` | | `started`, `still planned`, `canceled or postponed`, or `outcome unknown` |
+| `group` | | On the first list (December 2020), or added later |
 
 ## How the units were checked
 

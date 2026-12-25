@@ -47,6 +47,8 @@ CROSSWALK_URL = "https://raw.githubusercontent.com/USEPA/camd-eia-crosswalk/refs
 EIA860_URL = "https://www.eia.gov/electricity/data/eia860/archive/xls/eia860{year}.zip"
 
 
+RAW_KINDS = ["parquet", "pdf", "xlsx"]  # raw file types listed in the manifest
+
 # Columns every hourly EPA table must have, with the pandas type expected.
 HOURLY_SCHEMA = {
     "facilityId": "int64",
@@ -132,10 +134,29 @@ def manifest_entry(path: Path) -> dict:
 
 
 def save_manifest() -> Path:
-    """Describe every raw data file and write the list to MANIFEST.json."""
-    files = sorted([*RAW_DIR.rglob("*.parquet"), *RAW_DIR.rglob("*.pdf")])
-    entries = [manifest_entry(path) for path in files]
-    MANIFEST_PATH.write_text(json.dumps(entries, indent=2))
+    """Add new raw files to MANIFEST.json; stop if a listed file has changed.
+
+    A listed file keeps its first entry, also when the file is gone.
+    """
+    listed = {}
+    if MANIFEST_PATH.exists():
+        old = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+        listed = {entry["file"]: entry for entry in old}
+    files = [p for kind in RAW_KINDS for p in RAW_DIR.rglob(f"*.{kind}")]
+    found = {path.relative_to(RAW_DIR).as_posix(): path for path in files}
+    changed = [
+        name
+        for name, path in found.items()
+        if name in listed and file_checksum(path) != listed[name]["sha256"]
+    ]
+    if changed:
+        raise ValueError(
+            f"Raw files changed since download: {', '.join(changed)}. Restore them, or "
+            "remove their entries from MANIFEST.json to accept the new content."
+        )
+    new = {name: manifest_entry(p) for name, p in found.items() if name not in listed}
+    entries = [entry for _, entry in sorted((listed | new).items())]
+    MANIFEST_PATH.write_text(json.dumps(entries, indent=2), encoding="utf-8")
     return MANIFEST_PATH
 
 

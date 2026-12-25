@@ -1,14 +1,18 @@
 """Tests for gtperf.conflicts."""
 
 import pandas as pd
+import pytest
 
 from gtperf.conflicts import (
     CASE_COLUMNS,
+    compare_generators,
     epa_generators,
     find_exceptions,
     gas_turbine_year_gap,
+    unmatched_generators,
+    unusable_values,
 )
-from gtperf.master_data import EPA_COLUMNS
+from gtperf.master_data import CROSSWALK_COLUMNS, EIA_COLUMNS, EPA_COLUMNS
 
 
 def make_generator(**changes) -> pd.DataFrame:
@@ -18,6 +22,10 @@ def make_generator(**changes) -> pd.DataFrame:
         "eia_generator_id": "004",
         "capacity_gap": 0.0,
         "start_year_gap": 0,
+        "epa_mw": 100.0,
+        "nameplate_mw": 100.0,
+        "epa_start_year": 2001,
+        "eia_operating_year": 2001,
     }
     others = [name for name in CASE_COLUMNS if name not in ("case_id", "issue", *row)]
     return pd.DataFrame([row | changes]).reindex(columns=[*row, *others])
@@ -79,3 +87,71 @@ def test_gas_turbine_gap_only_looks_inside_the_same_block():
     )
     gap = gas_turbine_year_gap(steam, eia)
     assert gap.to_dict() == {(1, "ST1"): 1}  # ST9 has no block, so no evidence
+
+
+@pytest.mark.parametrize("value", [None, float("nan"), float("inf"), 0.0, -5.0])
+def test_a_capacity_that_cannot_be_compared_is_not_agreement(value):
+    for column in ("epa_mw", "nameplate_mw"):
+        generator = make_generator(**{column: value}, capacity_gap=9.0)
+        assert unusable_values(generator).loc[0].to_dict() == {
+            "capacity": True,
+            "start_year": False,
+        }
+        assert find_exceptions(generator).empty  # held back, but not a conflict
+
+
+@pytest.mark.parametrize("value", [None, 0, 1899, 2125])
+def test_an_impossible_start_year_is_not_agreement(value):
+    for column in ("epa_start_year", "eia_operating_year"):
+        unusable = unusable_values(make_generator(**{column: value}))
+        assert unusable.loc[0].to_dict() == {"capacity": False, "start_year": True}
+
+
+def test_normal_values_can_be_compared():
+    assert not unusable_values(make_generator()).any(axis=None)
+
+
+def make_match_sources() -> dict[str, pd.DataFrame]:
+    """Three EPA units: one matched, one not in the crosswalk, one not in EIA."""
+    epa = pd.DataFrame(
+        {
+            "facilityId": 1,
+            "unitId": ["GT1", "GT2", "GT3"],
+            "facilityName": "Plant One",
+            "latitude": 30.0,
+            "longitude": -81.0,
+            "commercialOperationDate": "2001-05-01",
+            "unitType": "Combustion turbine",
+            "associatedGeneratorsAndNameplateCapacity": [
+                "1 (100)",
+                "2 (100)",
+                "3 (100)",
+            ],
+        }
+    )
+    links = [(1, "GT1", "1", 1, "1", "x"), (1, "GT3", "3", 1, "3", "x")]
+    crosswalk = pd.DataFrame(links, columns=list(CROSSWALK_COLUMNS))
+    eia = pd.DataFrame([dict.fromkeys(EIA_COLUMNS)]).assign(
+        **{
+            "Plant Code": 1,
+            "Generator ID": "1",
+            "Nameplate Capacity (MW)": 100.0,
+            "Operating Year": 2001,
+        }
+    )
+    return {"epa": epa, "crosswalk": crosswalk, "eia": eia}
+
+
+def test_every_generator_is_compared_or_listed_as_unmatched():
+    sources = make_match_sources()
+    unmatched = unmatched_generators(sources)
+    reasons = dict(zip(unmatched["epa_unit_id"], unmatched["reason"], strict=True))
+    assert reasons == {"GT2": "not in the crosswalk", "GT3": "not in EIA-860"}
+    assert len(compare_generators(sources)) + len(unmatched) == 3
+
+
+def test_a_generator_listed_twice_in_eia_stops_the_comparison():
+    sources = make_match_sources()
+    sources["eia"] = pd.concat([sources["eia"]] * 2)
+    with pytest.raises(pd.errors.MergeError):
+        compare_generators(sources)

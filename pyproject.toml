@@ -8,7 +8,8 @@ version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = ["numpy", "pandas>=3.0", "matplotlib", "scipy", "statsmodels",
                 "scikit-learn", "pyarrow", "requests", "python-dotenv", "openpyxl", "pypdf",
-                "anthropic", "streamlit", "simple-salesforce", "duckdb"]
+                "anthropic", "streamlit", "simple-salesforce", "duckdb",
+                "pandera"]
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff"]

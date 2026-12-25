@@ -1,6 +1,7 @@
 """The golden record: one trusted row per Florida generator.
 
-It starts from EIA. A field in conflict changes only after a person's decision.
+It starts from EIA. A field in conflict changes only after a person's decision. A field
+with a missing or impossible value is marked, whatever was decided before.
 """
 
 from pathlib import Path
@@ -8,7 +9,7 @@ from pathlib import Path
 import pandas as pd
 
 from gtperf.config import INTERIM_DIR
-from gtperf.conflicts import compare_generators
+from gtperf.conflicts import compare_generators, unusable_values
 from gtperf.decisions import final_answers, load_decisions
 from gtperf.master_data import load_registry_sources
 from gtperf.resolving import load_exceptions
@@ -29,6 +30,7 @@ FIELDS = {
     "capacity": ("capacity_mw", "epa_capacity_mw"),
     "start_year": ("start_year", "epa_start_year"),
 }
+NOT_USABLE = "value not usable"
 STATUS = {
     "A": "EIA value kept",
     "B": "EPA value used",
@@ -44,6 +46,8 @@ def build_golden_record(
     plant = generators["eia_plant_id"].astype(str)
     keyed = generators.assign(case_id=plant + "-" + generators["eia_generator_id"])
     golden = keyed[list(GOLDEN_COLUMNS)].rename(columns=GOLDEN_COLUMNS)
+    if golden["generator_key"].duplicated().any():
+        raise ValueError("A generator appears twice.")
     golden = golden.set_index("generator_key")
     issues = cases.set_index("case_id")["issue"].reindex(golden.index, fill_value="")
     for field in FIELDS:
@@ -55,6 +59,9 @@ def build_golden_record(
         if row.final_answer == "B":
             golden.loc[row.case_id, column] = golden.loc[row.case_id, epa_column]
         golden.loc[row.case_id, f"{row.field}_status"] = STATUS[row.final_answer]
+    unusable = unusable_values(generators).set_axis(golden.index)
+    for field in FIELDS:
+        golden.loc[unusable[field], f"{field}_status"] = NOT_USABLE
     return golden.reset_index()
 
 

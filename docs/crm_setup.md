@@ -82,10 +82,10 @@ python -m gtperf.integration.crm
 python -m gtperf.integration.crm load
 ```
 
-Run the load a second time. Every record should say `updated`, none `created`, and the
-number of records in the CRM should stay the same.
+Run the load a second time. Every record should say `already there`, and the number of records in
+Salesforce should stay the same.
 
-Result on 2026-12-24:
+Result on 2026-12-24, when the load still updated existing records:
 
 | Load | Accounts | Assets | Records in the CRM afterwards |
 |---|---|---|---|
@@ -106,4 +106,5 @@ registry now removes such spaces itself.
 
 - It never deletes. A generator that was sent and later gets a new conflict keeps its last
   approved values in the CRM.
-- It overwrites hand edits to the fields it sends, because the golden record owns them.
+- Since 2026-12-25 it never changes an existing record, so hand edits stay. `crm_check` lists where
+  the public data now differs. See [Salesforce as the master](salesforce_master.md).

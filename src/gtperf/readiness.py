@@ -17,6 +17,7 @@ from gtperf.config import (
     RAW_DIR,
     YEARS,
 )
+from gtperf.contracts import enforce_contract
 
 # EPA column -> project standard name (see the data dictionary).
 HOURLY_COLUMNS = {
@@ -122,7 +123,8 @@ def clean_hours(raw: pd.DataFrame) -> pd.DataFrame:
 
 
 def save_clean_hours(hours: pd.DataFrame) -> Path:
-    """Write the clean hourly table to the interim zone and return the file path."""
+    """Write the clean hourly table; a broken contract stops here, before the file."""
+    enforce_contract(hours)
     path = INTERIM_DIR / "unit_hours.parquet"
     path.parent.mkdir(parents=True, exist_ok=True)
     hours.to_parquet(path, index=False)

@@ -1,0 +1,27 @@
+metric,value,out_of,evidence,source,note,checked_on,commit
+Raw files that match their checksum,100,100,PUBLIC-OBSERVED,MANIFEST.json,,2026-12-25,f135f58
+EPA turbine units with no EIA partner,15,187,PUBLIC-OBSERVED,"epa, eia860, crosswalk",Not in the 206 generators. The crosswalk misses most units from 2018 on,2026-12-25,f135f58
+Generators with a conflict,84,206,PUBLIC-OBSERVED,"epa, eia860, crosswalk, review_queue, decisions","Florida generators found in EPA 2023, EIA-860 2024 and the crosswalk",2026-12-25,f135f58
+Generators with no conflict found,122,206,PUBLIC-OBSERVED,"epa, eia860, crosswalk, review_queue, decisions","Florida generators found in EPA 2023, EIA-860 2024 and the crosswalk",2026-12-25,f135f58
+Generators with a value that cannot be used,0,206,PUBLIC-OBSERVED,"epa, eia860, crosswalk, review_queue, decisions","Florida generators found in EPA 2023, EIA-860 2024 and the crosswalk",2026-12-25,f135f58
+Fields in conflict,89,412,PUBLIC-OBSERVED,"epa, eia860, crosswalk, review_queue, decisions","Florida generators found in EPA 2023, EIA-860 2024 and the crosswalk",2026-12-25,f135f58
+Conflicts answered by a rule,16,89,PUBLIC-OBSERVED,"epa, eia860, crosswalk, review_queue, decisions","Florida generators found in EPA 2023, EIA-860 2024 and the crosswalk",2026-12-25,f135f58
+Conflicts studied by the agent,18,73,PUBLIC-OBSERVED,"epa, eia860, crosswalk, review_queue, decisions","Florida generators found in EPA 2023, EIA-860 2024 and the crosswalk",2026-12-25,f135f58
+Conflicts not studied yet,55,89,PUBLIC-OBSERVED,"epa, eia860, crosswalk, review_queue, decisions","Florida generators found in EPA 2023, EIA-860 2024 and the crosswalk",2026-12-25,f135f58
+Conflicts settled by a person,18,89,PUBLIC-OBSERVED,"epa, eia860, crosswalk, review_queue, decisions","Florida generators found in EPA 2023, EIA-860 2024 and the crosswalk",2026-12-25,f135f58
+Conflicts a person left undecided,16,89,PUBLIC-OBSERVED,"epa, eia860, crosswalk, review_queue, decisions","Florida generators found in EPA 2023, EIA-860 2024 and the crosswalk",2026-12-25,f135f58
+Decisions that changed a value,0,34,PUBLIC-OBSERVED,"epa, eia860, crosswalk, review_queue, decisions","Florida generators found in EPA 2023, EIA-860 2024 and the crosswalk",2026-12-25,f135f58
+Generators ready for the CRM,135,206,PUBLIC-OBSERVED,golden_record,,2026-12-25,f135f58
+Operators ready for the CRM,16,,PUBLIC-OBSERVED,golden_record,"Public operators, not customers",2026-12-25,f135f58
+"Test answers right, rules",13,15,PUBLIC-OBSERVED,"florida_labels.csv, review_queue.parquet","0 wrong, 2 missed. Few labels, one reviewer, drafted with AI help",2026-12-25,f135f58
+"Test answers right, rules and agent",13,15,PUBLIC-OBSERVED,"florida_labels.csv, review_queue.parquet","1 wrong, 1 missed. Few labels, one reviewer, drafted with AI help",2026-12-25,f135f58
+Mean agent cost per run (USD),0.082,,PUBLIC-OBSERVED,runs.parquet,"25 runs, 2.06 USD in all, with repeats",2026-12-25,f135f58
+Steady hours fit for modeling,17828,18909,PUBLIC-OBSERVED,unit_hours.parquet,"Two units at one plant, 2019 to 2024",2026-12-25,f135f58
+Planned turbines running by the first date,36,214,PUBLIC-OBSERVED,eia860m,U.S. gas turbines due by November 2025,2026-12-25,f135f58
+Planned turbines running a year after it,133,214,PUBLIC-OBSERVED,eia860m,U.S. gas turbines due by November 2025,2026-12-25,f135f58
+Customer matches found,39,39,SIMULATED,synthetic,Invented customers. Not an accuracy on real records,2026-12-25,f135f58
+Wrong customer matches,0,43,SIMULATED,synthetic,Invented customers. Not an accuracy on real records,2026-12-25,f135f58
+Account records found in Salesforce,16,16,LIVE-PRACTICE-ORG,crm_check.csv,Read back on 2026-12-25,2026-12-25,f135f58
+Account values that match,16,16,LIVE-PRACTICE-ORG,crm_check.csv,Read back on 2026-12-25,2026-12-25,f135f58
+Asset records found in Salesforce,135,135,LIVE-PRACTICE-ORG,crm_check.csv,Read back on 2026-12-25,2026-12-25,f135f58
+Asset values that match,675,675,LIVE-PRACTICE-ORG,crm_check.csv,Read back on 2026-12-25,2026-12-25,f135f58

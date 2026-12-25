@@ -196,3 +196,20 @@ def test_no_agent_module_can_approve_or_write_the_golden_record():
         assert "gtperf.decisions" not in code
         assert "gtperf.golden_record" not in code
         assert "gtperf.integration" not in code
+
+
+def test_an_earlier_decision_does_not_settle_a_value_that_is_missing():
+    decide("r1", "capacity", "approved", "Reviewer", "")
+    broken = GENERATORS.assign(epa_mw=[None, 50.0, 60.0])
+    record = build_golden_record(broken, CASES, load_decisions())
+    assert record["capacity_status"].tolist() == [
+        "value not usable",
+        "no conflict",
+        "in conflict",
+    ]
+
+
+def test_a_generator_that_appears_twice_stops_the_golden_record():
+    twice = pd.concat([GENERATORS, GENERATORS.head(1)], ignore_index=True)
+    with pytest.raises(ValueError, match="twice"):
+        build_golden_record(twice, CASES, load_decisions())

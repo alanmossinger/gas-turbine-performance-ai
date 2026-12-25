@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Package xmlns="http://soap.sforce.com/2006/04/metadata">
+    <types>
+        <members>Installation_Project__c</members>
+        <members>System_Reference__c</members>
+        <name>CustomObject</name>
+    </types>
+    <types>
+        <members>Account.Enterprise_ID__c</members>
+        <members>Account.Record_Source__c</members>
+        <members>Asset.Enterprise_ID__c</members>
+        <members>Asset.Record_Source__c</members>
+        <members>Opportunity.Enterprise_ID__c</members>
+        <members>Opportunity.Record_Source__c</members>
+        <name>CustomField</name>
+    </types>
+    <types>
+        <members>Account.Demo_Name</members>
+        <members>Asset.Demo_Name</members>
+        <members>Asset.Same_Source_As_Account</members>
+        <members>Opportunity.Demo_Name</members>
+        <members>Opportunity.Only_Demo_Customers</members>
+        <name>ValidationRule</name>
+    </types>
+    <types>
+        <members>Record_Source</members>
+        <name>GlobalValueSet</name>
+    </types>
+    <types>
+        <members>Master_Data_Integration</members>
+        <name>PermissionSet</name>
+    </types>
+    <version>59.0</version>
+</Package>

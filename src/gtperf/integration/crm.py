@@ -1,8 +1,10 @@
-"""Load the golden record into a CRM: one account per operator, one asset per generator.
+"""Add new records to Salesforce: one account per operator, one asset per generator.
 
-A generator is sent only when it has no open conflict. Every record is matched on an
-external ID, so a second run updates the same records and never adds duplicates.
-The CRM is a free Salesforce Developer Edition org, standing in for a company's CRM.
+Salesforce is the master. The load adds a record that is missing and never changes one
+that is there, so a correction made in Salesforce stays. To see where the public data
+now says something else, run crm_check. A generator is sent only when both fields are
+settled and its identity is complete.
+The org is a free Salesforce Developer Edition, standing in for a company's CRM.
 """
 
 import os
@@ -10,14 +12,11 @@ import sys
 
 import pandas as pd
 from dotenv import load_dotenv
-from simple_salesforce import Salesforce, format_external_id
-from simple_salesforce.exceptions import (
-    SalesforceMalformedRequest,
-    SalesforceMoreThanOneRecord,
-)
+from simple_salesforce import Salesforce
+from simple_salesforce.exceptions import SalesforceMalformedRequest
 
 from gtperf.config import EIA860_YEAR, PROJECT_ROOT
-from gtperf.golden_record import update_golden_record
+from gtperf.golden_record import STATUS, update_golden_record
 
 # The external ID of each object: the field Salesforce matches on.
 KEYS = {"Account": "EIA_Operator_ID__c", "Asset": "EIA_Generator_Key__c"}
@@ -26,14 +25,19 @@ CUSTOM_FIELDS = {
     "Account": [KEYS["Account"]],
     "Asset": [KEYS["Asset"], "Capacity_MW__c", "Start_Year__c"],
 }
-STILL_OPEN = ["in conflict", "undecided"]
+# Only these are sent, so a new or unknown status is always held back.
+SETTLED = ["no conflict", STATUS["A"], STATUS["B"], STATUS["C"]]
+IDENTITY = ["generator_key", "plant_name", "operator_id", "operator"]
 SETTINGS = ["SALESFORCE_DOMAIN", "SALESFORCE_KEY", "SALESFORCE_SECRET"]
 
 
 def ready_to_send(golden: pd.DataFrame) -> pd.DataFrame:
-    """The generators with no open conflict in capacity or start year."""
+    """The generators with both fields settled and every identity field filled in."""
     status = golden[["capacity_status", "start_year_status"]]
-    return golden[~status.isin(STILL_OPEN).any(axis=1)]
+    settled = status.isin(SETTLED).all(axis=1)
+    filled = golden[IDENTITY].astype("string").apply(lambda column: column.str.strip())
+    known = ~filled.isin(["", "nan", "None"]) & filled.notna()
+    return golden[settled & known.all(axis=1)]
 
 
 def build_accounts(ready: pd.DataFrame) -> dict[str, dict]:
@@ -84,32 +88,37 @@ def check_setup(crm: Salesforce) -> None:
         raise RuntimeError("Fix in Salesforce first: " + "; ".join(problems))
 
 
-def send(crm: Salesforce, name: str, records: dict[str, dict]) -> pd.DataFrame:
-    """Create or update each record by external ID; a bad record stops no other."""
+def keys_in_crm(crm: Salesforce, name: str) -> set[str]:
+    """The external IDs that Salesforce already holds for one object."""
+    query = f"SELECT {KEYS[name]} FROM {name} WHERE {KEYS[name]} != null"
+    return {record[KEYS[name]] for record in crm.query_all(query)["records"]}
+
+
+def add_missing(crm: Salesforce, name: str, records: dict[str, dict]) -> pd.DataFrame:
+    """Create the records that are missing; a bad record stops no other.
+
+    The key is unique in Salesforce, so two runs at once cannot add a record twice.
+    """
+    there = keys_in_crm(crm, name)
     results = []
     for key, fields in records.items():
-        address = format_external_id(KEYS[name], key)
-        try:
-            code = getattr(crm, name).upsert(address, fields)
-            result, reason = ("created" if code == 201 else "updated"), ""
-        except (SalesforceMalformedRequest, SalesforceMoreThanOneRecord) as error:
-            result, reason = "failed", str(error.content)
+        result, reason = "already there", ""
+        if key not in there:
+            try:
+                getattr(crm, name).create({KEYS[name]: key, **fields})
+                result = "created"
+            except SalesforceMalformedRequest as error:
+                result, reason = "failed", str(error.content)
         results.append({"object": name, "key": key, "result": result, "reason": reason})
     return pd.DataFrame(results, columns=["object", "key", "result", "reason"])
 
 
-def count_in_crm(crm: Salesforce, name: str) -> int:
-    """How many records in the CRM carry our external ID."""
-    query = f"SELECT COUNT() FROM {name} WHERE {KEYS[name]} != null"
-    return crm.query(query)["totalSize"]
-
-
 def load_to_crm(crm: Salesforce, golden: pd.DataFrame) -> pd.DataFrame:
-    """Check the setup, then send the accounts first and the assets second."""
+    """Check the setup, then add the accounts first and the assets second."""
     check_setup(crm)
     ready = ready_to_send(golden)
-    accounts = send(crm, "Account", build_accounts(ready))
-    assets = send(crm, "Asset", build_assets(ready))
+    accounts = add_missing(crm, "Account", build_accounts(ready))
+    assets = add_missing(crm, "Asset", build_assets(ready))
     return pd.concat([accounts, assets], ignore_index=True)
 
 
@@ -118,7 +127,7 @@ if __name__ == "__main__":
     ready = ready_to_send(golden)
     accounts, assets = build_accounts(ready), build_assets(ready)
     print(f"ready: {len(accounts)} accounts, {len(assets)} assets")
-    print(f"held back, conflict still open: {len(golden) - len(ready)} generators")
+    print(f"held back: {len(golden) - len(ready)} generators")
     if sys.argv[1:] == ["load"]:
         crm = start_crm()
         results = load_to_crm(crm, golden)
@@ -126,7 +135,7 @@ if __name__ == "__main__":
         for row in results[results["result"] == "failed"].itertuples():
             print(f"failed: {row.object} {row.key}: {row.reason}")
         for name in KEYS:
-            print(f"{name} records now in the CRM: {count_in_crm(crm, name)}")
+            print(f"{name} records now in the CRM: {len(keys_in_crm(crm, name))}")
     else:
         print("example:", next(iter(assets.items())))
         print("Nothing was sent. Add the word load to send the records.")

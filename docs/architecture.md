@@ -27,8 +27,11 @@ flowchart LR
 flowchart LR
     ING[Ingest job] --> RAW[(raw zone: Parquet + MANIFEST.json)]
     RAW --> SCR[Screening] --> REP[(reports)]
-    RAW --> CLEAN[Clean and check job] --> INT[(interim zone)]
+    RAW --> CLEAN[Label and check job] --> GATE{Data contract} --> INT[(interim zone)]
+    INT --> READY[Readiness report] --> REP
     INT --> FEAT[Feature job] --> PROC[(processed zone)]
+    RAW --> PLAN[Planned turbine history] --> INT
+    INT --> START[Start date report] --> REP
     INT --> WH[Warehouse build] --> DB[(SQL database)]
     PROC --> TRAIN[Training job] --> REG[(Model store)]
     REG --> API[Prediction API] --> AG[AI agent]
@@ -228,3 +231,6 @@ The usual format is an ADR (architecture decision record): a short file with a n
 - 2026-12-24: Level 3 added for the master data agent: rules, agent, review queue, person, golden record and CRM load. See decision 0004.
 - 2026-12-24: CRM load run twice against a free Salesforce practice org: 137 records created, then updated, no duplicates.
 - 2026-12-25: SQL database added to Level 2, built from the interim zone. See `data_model.md` and decision 0005.
+- 2026-12-25: Data contract and readiness report added to Level 2. The project now follows `implementation_plan.md`, where Salesforce becomes the master. `current_state.md` shows what is built today.
+- 2026-12-25: Planned turbine history (72 monthly EIA files) and its start date report added to Level 2.
+- 2026-12-25: The Salesforce load now adds records and never changes one. The design for Salesforce as the master is in `salesforce_master.md`, proposed. See decision 0006.

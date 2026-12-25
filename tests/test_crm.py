@@ -3,7 +3,7 @@
 import io
 import json
 import re
-from urllib.parse import unquote, urlsplit
+from urllib.parse import urlsplit
 
 import pandas as pd
 import pytest
@@ -14,7 +14,7 @@ from gtperf.integration import crm as module
 from gtperf.integration.crm import (
     CUSTOM_FIELDS,
     KEYS,
-    count_in_crm,
+    keys_in_crm,
     load_to_crm,
     ready_to_send,
     start_crm,
@@ -45,7 +45,7 @@ GOLDEN = pd.DataFrame(
 
 
 class FakeSalesforce(requests.adapters.BaseAdapter):
-    """Answers like Salesforce: 201 created, 200 updated, 400 for a bad record."""
+    """Answers like Salesforce: 201 created, 400 for a bad or repeated record."""
 
     def __init__(self):
         super().__init__()
@@ -68,25 +68,30 @@ class FakeSalesforce(requests.adapters.BaseAdapter):
     def answer(self, request) -> tuple[int, object]:
         """The status code and body for one request."""
         url = urlsplit(request.url)
-        path = url.path.split("/sobjects/")[-1].split("/")
-        if request.method == "PATCH":
-            name, field, key = path[0], path[1], unquote(path[2])
-            assert field == KEYS[name]
-            return self.upsert(name, key, json.loads(request.body))
+        path = url.path.split("/sobjects/")[-1].strip("/").split("/")
+        if request.method == "POST":
+            fields = json.loads(request.body)
+            return self.create(path[0], fields.pop(KEYS[path[0]]), fields)
+        assert request.method == "GET", "the load must never change a record"
         if path[-1] == "describe":
             return 200, {"fields": self.fields[path[0]]}
         name = re.search(r"FROM\W+(\w+?)(\+|%20)", url.query)[1]
-        return 200, {"totalSize": len(self.records[name]), "records": []}
+        rows = [
+            {KEYS[name]: key, "Account": None, **fields}
+            for key, fields in self.records[name].items()
+        ]
+        return 200, {"totalSize": len(rows), "done": True, "records": rows}
 
-    def upsert(self, name: str, key: str, fields: dict) -> tuple[int, object]:
-        """Create or update one record, as Salesforce does."""
+    def create(self, name: str, key: str, fields: dict) -> tuple[int, object]:
+        """Create one record; refuse a missing parent or a repeated key."""
         if name == "Asset":
             parent = fields["Account"][KEYS["Account"]]
             if parent not in self.records["Account"]:
                 return 400, [{"message": "parent not found", "errorCode": "INVALID"}]
-        created = key not in self.records[name]
-        self.records[name].setdefault(key, {}).update(fields)
-        return 201 if created else 200, {"created": created}
+        if key in self.records[name]:
+            return 400, [{"message": "duplicate value", "errorCode": "DUPLICATE_VALUE"}]
+        self.records[name][key] = fields
+        return 201, {"id": key, "success": True, "errors": []}
 
     def close(self):
         """Nothing to close."""
@@ -110,14 +115,41 @@ def test_open_conflicts_are_held_back():
     assert ready_to_send(GOLDEN)["generator_key"].tolist() == ["1-CT 2A", "1-ST/1"]
 
 
-def test_a_second_load_updates_and_adds_nothing(crm, fake):
+def test_an_unknown_status_or_an_incomplete_identity_is_held_back():
+    first = GOLDEN.head(1)
+    assert len(ready_to_send(first)) == 1
+    for column, value in [
+        ("capacity_status", "value not usable"),
+        ("start_year_status", "something new"),
+        ("capacity_status", None),
+        ("operator_id", None),
+        ("operator", "nan"),
+        ("plant_name", " "),
+    ]:
+        changed = first.astype({column: object}).assign(**{column: value})
+        assert ready_to_send(changed).empty, (column, value)
+
+
+def test_a_second_load_adds_nothing_and_keeps_a_correction(crm, fake):
     first = load_to_crm(crm, GOLDEN)
     assert first["result"].tolist() == ["created"] * 3
-    corrected = GOLDEN.assign(capacity_mw=[110.0, 50.0, 70.0, 80.0])
-    second = load_to_crm(crm, corrected)
-    assert second["result"].tolist() == ["updated"] * 3
-    assert (count_in_crm(crm, "Account"), count_in_crm(crm, "Asset")) == (1, 2)
-    assert fake.records["Asset"]["1-CT 2A"]["Capacity_MW__c"] == 110
+    fake.records["Asset"]["1-CT 2A"]["Capacity_MW__c"] = 95.0  # corrected by a person
+    new_source = GOLDEN.assign(capacity_mw=[110.0, 50.0, 70.0, 80.0])
+    second = load_to_crm(crm, new_source)
+    assert second["result"].tolist() == ["already there"] * 3
+    assert keys_in_crm(crm, "Asset") == {"1-CT 2A", "1-ST/1"}
+    assert fake.records["Asset"]["1-CT 2A"]["Capacity_MW__c"] == 95.0
+
+
+def test_salesforce_refuses_a_record_added_by_someone_else_meanwhile(
+    crm, fake, monkeypatch
+):
+    load_to_crm(crm, GOLDEN)
+    monkeypatch.setattr(module, "keys_in_crm", lambda crm, name: set())
+    results = load_to_crm(crm, GOLDEN)
+    assert results["result"].tolist() == ["failed"] * 3
+    assert "DUPLICATE_VALUE" in results.loc[0, "reason"]
+    assert len(fake.records["Asset"]) == 2
 
 
 def test_each_asset_carries_its_values_and_its_operator(crm, fake):
@@ -130,13 +162,13 @@ def test_each_asset_carries_its_values_and_its_operator(crm, fake):
 
 
 def test_one_bad_record_does_not_stop_the_others(crm, fake, monkeypatch):
-    real = fake.upsert
+    real = fake.create
 
     def refuse_one(name, key, fields):
         bad = [{"message": "value too long", "errorCode": "STRING_TOO_LONG"}]
         return (400, bad) if key == "1-CT 2A" else real(name, key, fields)
 
-    monkeypatch.setattr(fake, "upsert", refuse_one)
+    monkeypatch.setattr(fake, "create", refuse_one)
     results = load_to_crm(crm, GOLDEN).set_index("key")
     assert results["result"].to_dict() == {
         "10": "created",
