@@ -17,7 +17,7 @@ wrong value is loaded into a CRM, the quotes and service plans built on it can b
 public documents. A person decides. Only settled records reach the CRM.
 
 ```mermaid
-flowchart LR
+flowchart TB
     SRC["EPA and EIA<br/>206 generators"] --> CMP["Compare"]
     CMP -->|"89 conflicts"| RULES["Rules"]
     RULES -->|"16 known patterns"| QUEUE[("Review queue")]
@@ -76,6 +76,7 @@ The reasons behind this design are in
 | Part | Status |
 |---|---|
 | Data gathering: EPA, EIA and weather, with checks and a manifest | Done for one plant with two sister units, 2019 to 2024 |
+| SQL database of hourly operation, with five example queries | Done for the same plant |
 | Master data agent, review page and CRM load | Working; 55 conflicts not researched yet |
 | Heat rate and output models, and a test of whether an outage improved a unit | Planned |
 | Agent that answers performance questions | Planned |
@@ -119,6 +120,8 @@ To rebuild the results, copy `.env.example` to `.env` and add a free
 | 5. Research one case with the agent (paid, needs a Claude API key) | `python -m gtperf.agent.reconcile 7873-3` |
 | 6. Review the answers | `streamlit run src/gtperf/review_page.py` |
 | 7. Preview the CRM load; add `load` to send it | `python -m gtperf.integration.crm` |
+| 8. Build the unit registry | `python -m gtperf.master_data` |
+| 9. Build the SQL database and run its queries | `python -m gtperf.warehouse` |
 
 Step 7 needs a free Salesforce org. [The setup guide](docs/crm_setup.md) explains how. The
 decision log is not in the repo, so a fresh copy starts with every conflict open.
@@ -129,6 +132,9 @@ decision log is not in the repo, so a fresh copy starts with every conflict open
 - [Decision records](docs/decisions): what was chosen, what was not, and why.
 - [Data gathering notebook](notebooks/01_data_gathering.ipynb): the sources and first findings.
 - [Unit screening](reports/unit_screening.md): how the turbines were chosen.
+- [SQL](sql): the database tables and five example queries.
+- [Data model](docs/data_model.md): the table diagram and how changes over time are handled.
+- [Data dictionary](docs/data_dictionary.md): every column, its unit and its source.
 - [Glossary](docs/glossary.md): the terms in plain language.
 
 ## Sources

@@ -29,6 +29,8 @@ flowchart LR
     RAW --> SCR[Screening] --> REP[(reports)]
     RAW --> CLEAN[Clean and check job] --> INT[(interim zone)]
     INT --> FEAT[Feature job] --> PROC[(processed zone)]
+    RAW --> WH[Warehouse build] --> DB[(SQL database)]
+    INT --> WH
     PROC --> TRAIN[Training job] --> REG[(Model store)]
     REG --> API[Prediction API] --> AG[AI agent]
 ```
@@ -226,3 +228,4 @@ The usual format is an ADR (architecture decision record): a short file with a n
 - 2026-12-22: Opportunity (`OPP-001`) added to the cross-reference table, and opportunity and project added to the CRM box in the diagram.
 - 2026-12-24: Level 3 added for the master data agent: rules, agent, review queue, person, golden record and CRM load. See decision 0004.
 - 2026-12-24: CRM load run twice against a free Salesforce practice org: 137 records created, then updated, no duplicates.
+- 2026-12-25: SQL database added to Level 2, built from the raw and interim zones. See `data_model.md` and decision 0005.
