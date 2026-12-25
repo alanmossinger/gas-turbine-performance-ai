@@ -19,7 +19,11 @@ from gtperf.config import EIA860_YEAR, PROJECT_ROOT
 from gtperf.golden_record import STATUS, update_golden_record
 
 # The external ID of each object: the field Salesforce matches on.
-KEYS = {"Account": "EIA_Operator_ID__c", "Asset": "EIA_Generator_Key__c"}
+KEYS = {
+    "Account": "EIA_Operator_ID__c",
+    "Asset": "EIA_Generator_Key__c",
+    "System_Reference__c": "Reference_Key__c",
+}
 # Custom fields that must exist in the org before the first load.
 CUSTOM_FIELDS = {
     "Account": [KEYS["Account"]],
@@ -134,7 +138,7 @@ if __name__ == "__main__":
         print(results.groupby(["object", "result"]).size().to_string())
         for row in results[results["result"] == "failed"].itertuples():
             print(f"failed: {row.object} {row.key}: {row.reason}")
-        for name in KEYS:
+        for name in CUSTOM_FIELDS:
             print(f"{name} records now in the CRM: {len(keys_in_crm(crm, name))}")
     else:
         print("example:", next(iter(assets.items())))

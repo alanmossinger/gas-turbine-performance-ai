@@ -1,4 +1,4 @@
-"""Tests for the Salesforce setup files in salesforce/. Nothing here reaches Salesforce."""
+"""Tests for the Salesforce setup files in salesforce/. Nothing is sent."""
 
 import re
 from xml.etree import ElementTree
@@ -21,6 +21,7 @@ def read(path) -> ElementTree.Element:
 
 OBJECTS = {path.stem: read(path) for path in (FOLDER / "objects").glob("*.object")}
 PERMISSIONS = read(FOLDER / "permissionsets/Master_Data_Integration.permissionset")
+STEWARD = read(FOLDER / "permissionsets/Master_Data_Steward.permissionset")
 
 
 def names(tag: str) -> set[str]:
@@ -77,6 +78,30 @@ def test_the_integration_user_can_add_but_never_change_or_delete():
             assert rights.findtext(right) == "false", rights.findtext("object")
     fields = {f.findtext("field") for f in PERMISSIONS.findall("fieldPermissions")}
     assert fields <= names("fields") | MADE_BY_HAND
+
+
+def test_the_steward_sees_every_new_field_and_deletes_nothing():
+    listed = {f.findtext("field") for f in STEWARD.findall("fieldPermissions")}
+    always_visible = {  # Salesforce refuses a required field in this list
+        f"{name}.{field.findtext('fullName')}"
+        for name, root in OBJECTS.items()
+        for field in root.findall("fields")
+        if field.findtext("required") == "true"
+    }
+    assert listed == names("fields") - always_visible
+    rights = STEWARD.findall("objectPermissions")
+    assert {right.findtext("allowDelete") for right in rights} == {"false"}
+    integration = {f.findtext("field") for f in PERMISSIONS.findall("fieldPermissions")}
+    assert not integration & always_visible
+
+
+def test_each_new_object_has_a_tab_and_a_layout_with_all_its_fields():
+    for name in (n for n in OBJECTS if n.endswith("__c")):
+        assert (FOLDER / f"tabs/{name}.tab").exists()
+        layout = read(next((FOLDER / "layouts").glob(f"{name}-*.layout")))
+        shown = {f"{name}.{field.text}" for field in layout.iter("field")}
+        own = {field for field in names("fields") if field.startswith(f"{name}.")}
+        assert own <= shown
 
 
 def test_the_setup_files_name_no_org():

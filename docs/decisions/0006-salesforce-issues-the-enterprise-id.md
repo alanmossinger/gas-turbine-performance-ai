@@ -1,6 +1,6 @@
 # 0006: Salesforce is the master, and it issues the enterprise ID
 
-Status: proposed, 2026-12-25
+Status: accepted, 2026-12-25
 
 ## Context
 The load used to update every record on every run. A value corrected in Salesforce was lost at the next

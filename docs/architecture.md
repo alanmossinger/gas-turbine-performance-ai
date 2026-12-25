@@ -233,4 +233,5 @@ The usual format is an ADR (architecture decision record): a short file with a n
 - 2026-12-25: SQL database added to Level 2, built from the interim zone. See `data_model.md` and decision 0005.
 - 2026-12-25: Data contract and readiness report added to Level 2. The project now follows `implementation_plan.md`, where Salesforce becomes the master. `current_state.md` shows what is built today.
 - 2026-12-25: Planned turbine history (72 monthly EIA files) and its start date report added to Level 2.
-- 2026-12-25: The Salesforce load now adds records and never changes one. The design for Salesforce as the master is in `salesforce_master.md`, proposed. See decision 0006.
+- 2026-12-25: The Salesforce load now adds records and never changes one. The design for Salesforce as the master is in `salesforce_master.md`. See decision 0006.
+- 2026-12-25: The new Salesforce objects, fields and rules are in the practice org. No record was changed.

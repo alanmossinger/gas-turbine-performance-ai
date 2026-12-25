@@ -28,7 +28,18 @@
     </types>
     <types>
         <members>Master_Data_Integration</members>
+        <members>Master_Data_Steward</members>
         <name>PermissionSet</name>
+    </types>
+    <types>
+        <members>Installation_Project__c</members>
+        <members>System_Reference__c</members>
+        <name>CustomTab</name>
+    </types>
+    <types>
+        <members>Installation_Project__c-Installation Project Layout</members>
+        <members>System_Reference__c-System Reference Layout</members>
+        <name>Layout</name>
     </types>
     <version>59.0</version>
 </Package>

@@ -1,7 +1,8 @@
 # Salesforce as the master
 
-**Status: proposed on 25 December 2026.** The add-only load is built and tested. The new Salesforce
-fields and objects are written as files in [`salesforce/`](../salesforce) and are not in the org yet.
+**Status: approved on 25 December 2026, and the setup is in the practice org.** The add-only load is built and
+tested. The Salesforce fields and objects are files in [`salesforce/`](../salesforce). The table under "Steps" shows
+what is done.
 
 ## The problem
 
@@ -130,19 +131,31 @@ script can get its own user with this permission set:
 After that, a script that tries to overwrite a master value is refused by Salesforce, not only by the
 code. Stage 4 adds the few project fields that other systems may update.
 
+The person who corrects records gets a second permission set, Master Data Steward. Without it, not even an
+administrator sees the new fields, because fields created from files start hidden. Alan is given it
+after step 2.
+
 ## Steps
 
 Each step is previewed, approved and read back before the next one.
 
-| Step | What | Who | Salesforce changes |
-|---|---|---|---|
-| 1 | Create the enterprise ID on Account, Asset and Opportunity by hand | Alan | 3 fields |
-| 2 | Test the setup files against the org without saving, then deploy them | Script, after Alan's approval | 2 objects, 3 fields, 1 shared list, 10 rules, 1 permission set |
-| 3 | Mark the 151 existing records as public data, accounts first | Script, after Alan's approval | 151 updates |
-| 4 | Add the system references | Script, after Alan's approval | 177 new records |
-| 5 | Create one demo customer, turbine, opportunity and project by hand | Alan | 4 records |
-| 6 | Create the integration user and switch the connection to it | Alan | 1 user |
-| 7 | Correct one value in Salesforce, run the load again, and check that it stays | Both | 1 value, then restored |
+| Step | What | Who | Salesforce changes | Status |
+|---|---|---|---|---|
+| 1 | Create the enterprise ID on Account, Asset and Opportunity | From files, approved by Alan | 3 fields | Done; the numbers are not checked yet |
+| 2 | Test the setup files against the org without saving, then deploy them | Script, after Alan's approval | 2 objects, 3 fields, 1 shared list, 10 rules, 2 permission sets, 2 tabs, 2 page layouts | Done |
+| 3 | Mark the 151 existing records as public data, accounts first | Script, after Alan's approval | 151 updates | Preview matches |
+| 4 | Add the system references | Script, after Alan's approval | 177 new records | Preview matches |
+| 5 | Create one demo customer, turbine, opportunity and project by hand | Alan | 4 records | Open |
+| 6 | Create the integration user and switch the connection to it | Alan | 1 user | Open |
+| 7 | Correct one value in Salesforce, run the load again, and check that it stays | Both | 1 value, then restored | Open |
+
+```
+python -m gtperf.integration.setup_crm              # step 2: test, nothing saved
+python -m gtperf.integration.setup_crm deploy       # step 2: test, then save
+python -m gtperf.integration.migrate                # steps 3 and 4: preview
+python -m gtperf.integration.migrate mark           # step 3
+python -m gtperf.integration.migrate references     # step 4
+```
 
 Every number in the preview must match this table before anything is written.
 

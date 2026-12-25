@@ -34,7 +34,7 @@ One stage at a time. Each ends with a report, a test run and a review before the
 |---|---|---|
 | 0. Baseline | Every existing number recomputed from the files, with an evidence ledger | Done |
 | 1. Data foundation | Missing values stop a record; monthly EIA-860M history of planned generators | Done |
-| 2. Salesforce as the master | Enterprise IDs, projects and system references; approved changes start in Salesforce | [Design](salesforce_master.md) waiting for review; the load adds only |
+| 2. Salesforce as the master | Enterprise IDs, projects and system references; approved changes start in Salesforce | In progress: [design](salesforce_master.md) approved, setup saved in the practice org |
 | 3. Master data stewardship | Proposed changes, roles and approvals in Salesforce; an independent AI test | Partly built, outside Salesforce |
 | 4. Connected systems | Simulated ERP, project, calendar and finance systems, with retries and replay | Planned |
 | 5. Installation workflow | A native Salesforce Flow that turns a late part into one task, and a dashboard | Planned |
