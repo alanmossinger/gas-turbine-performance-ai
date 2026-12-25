@@ -1,11 +1,13 @@
 # Gas Turbine Salesforce AI Workflows
 
+[![Checks](https://github.com/alanmossinger/gas-turbine-salesforce-ai-workflows/actions/workflows/checks.yml/badge.svg)](https://github.com/alanmossinger/gas-turbine-salesforce-ai-workflows/actions/workflows/checks.yml)
+
 **Master data, enterprise integration and decision support for a gas turbine service business.**
 
 The project asks: which planned installations are ready, what blocks the others, and can the
 people who decide trust the data? It uses public U.S. energy data and a free Salesforce practice
-org. It is being built in stages. **The first finished piece is the master data agent below.**
-[The implementation plan](docs/implementation_plan.md) shows what comes next. This is an
+org. It is being built in stages. **Two pieces work today: the master data agent, and Salesforce
+as the master system.** [The implementation plan](docs/implementation_plan.md) shows what comes next. This is an
 independent portfolio project, built with AI help.
 
 ## Master data agent
@@ -27,7 +29,7 @@ flowchart TB
     QUEUE --> PERSON(["Person decides"])
     PERSON --> GOLD[("Golden record")]
     CMP -->|"122 agree"| GOLD
-    GOLD -->|"135 settled"| CRM["Salesforce<br/>practice org"]
+    GOLD -->|"135 settled,<br/>new records only"| CRM["Salesforce practice org<br/>the master"]
 ```
 
 **The result so far.**
@@ -36,8 +38,8 @@ flowchart TB
 
 | Check | Result |
 |---|---|
-| Records in Salesforce | 135 generators and 16 operators; every field matched the golden record when read back |
-| Loading twice | The second load updated the same records and created no duplicates |
+| Records in Salesforce | 135 generators and 16 operators; every value sent matched when read back |
+| Loading again | Adds 0 records and leaves existing ones unchanged, also when a person has corrected them |
 | Generators held back | 71, because at least one value is still open |
 | Test on 15 reviewed answers, rules alone | 13 right, 0 wrong, 2 missed |
 | Same test, rules and agent | 13 right, 1 wrong, 1 missed |
@@ -72,6 +74,30 @@ Each case also has a step limit and a cost limit, and every tool call is logged.
 The reasons behind this design are in
 [decision record 0004](docs/decisions/0004-rules-agent-and-person.md).
 
+## Salesforce as the master
+
+**The problem.** The first version of the load overwrote anything a person had corrected in
+Salesforce. A master that a script can overwrite is not a master.
+
+**The design.** The load only adds missing records. Salesforce issues one enterprise ID for each
+customer, turbine, opportunity and project. A reference table says which ID in another system means
+which record. Where the public data later differs, a person gets a proposal to decide.
+
+**Tested in the live practice org,** not only against a stand-in:
+
+| Check | Result |
+|---|---|
+| Enterprise IDs | 195 records numbered, none empty, none repeated |
+| Links to the EIA and EPA IDs | 177 added and read back; a second run added 0 |
+| A corrected value, then a new load | The correction stayed |
+| Bad records, tried on purpose | 12 of 12 refused, each with the expected message |
+| Correct records, tried the same way | 5 of 5 accepted, then undone |
+| One customer, turbine, opportunity and project, linked | Created. `SIMULATED`: all four are invented |
+| A separate user with limited access for the script | **Not done yet:** the script still runs as an administrator |
+
+[All results](reports/stage_02_checks.csv), [the log with what went wrong](reports/stage_02_salesforce.md)
+and [the design](docs/salesforce_master.md).
+
 ## Do planned gas turbines start on time?
 
 Mostly not. In 72 monthly EIA lists, **17% of planned U.S. gas turbines were running by the first
@@ -91,7 +117,8 @@ others are canceled. EIA does not say why a date moved.
 | Data contract and readiness report for the hourly data | Done for the same plant |
 | Planned gas turbines in the U.S.: do they start on time? | Done, from 72 monthly EIA files |
 | Baseline: every number recomputed from the files | Done, with Salesforce read back |
-| Salesforce as the master system, with projects and enterprise IDs | Planned |
+| Salesforce as the master system, with projects and enterprise IDs | Working in the practice org; a limited user for the script is still open |
+| Automatic checks, exact package versions and the published decision log | Done |
 | Simulated ERP, project, calendar and finance systems | Planned |
 | Salesforce Flow and dashboard for blocked installations | Planned |
 | Prediction, planning and project agents | Planned |
@@ -102,8 +129,8 @@ others are canceled. EIA does not say why a date moved.
   before the plant's own use.
 - **The 206 generators are not all of Florida's.** 15 of 187 turbine units have no link between
   EPA and EIA, and most of them were built since 2018. They are listed, not guessed.
-- **The CRM is a free Salesforce practice org,** not a company system. The load only
-  adds new records, and nothing is sent back to the sources.
+- **Salesforce is a free practice org,** not a company system. The load only adds new records,
+  and nothing is sent back to the sources.
 - **The test is small.** It has 15 answers. The labels were drafted with an AI model and
   checked by one reviewer, and the rules were written after studying these same Florida cases.
 - **One person reviewed everything.** 28 of the 34 decisions were approved in two groups, not
@@ -113,14 +140,15 @@ others are canceled. EIA does not say why a date moved.
 
 ## Run it
 
-You need Python 3.11 or later. The tests need no keys and no downloads.
+You need Python 3.12; the exact package versions are in `requirements.lock`. The tests need no keys
+and no downloads. GitHub runs them on Windows and Linux after every push.
 
 ```
 git clone https://github.com/alanmossinger/gas-turbine-salesforce-ai-workflows.git
 cd gas-turbine-salesforce-ai-workflows
 python -m venv .venv
 .venv\Scripts\activate          # macOS or Linux: source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -c requirements.lock -e ".[dev]"
 pytest
 ```
 
@@ -132,23 +160,31 @@ To rebuild the results, copy `.env.example` to `.env` and add a free
 | 1. Download the public data | `python -m gtperf.ingest` |
 | 2. Download the owners' site plans | `python -m gtperf.documents` |
 | 3. Find the conflicts | `python -m gtperf.conflicts` |
-| 4. Send the rules' answers to the review queue | `python -m gtperf.rule_proposals` |
-| 5. Research one case with the agent (paid, needs a Claude API key) | `python -m gtperf.agent.reconcile 7873-3` |
-| 6. Review the answers | `streamlit run src/gtperf/review_page.py` |
-| 7. Preview the new records for Salesforce; add `load` to send them | `python -m gtperf.integration.crm` |
-| 8. Build the unit registry | `python -m gtperf.master_data` |
-| 9. Check and label every hour of operation | `python -m gtperf.readiness` |
-| 10. Write the readiness report | `python -m gtperf.readiness_report` |
-| 11. Build the SQL database and run its queries | `python -m gtperf.warehouse` |
-| 12. Compare Salesforce with the golden record, read only | `python -m gtperf.integration.crm_check` |
-| 13. Download 72 monthly EIA files (742 MB) | `python -m gtperf.eia860m` |
-| 14. Read them into one table | `python -m gtperf.planned` |
-| 15. Follow every planned gas turbine | `python -m gtperf.schedule` |
-| 16. Write the report on planned start dates | `python -m gtperf.schedule_report` |
-| 17. Recompute the headline numbers | `python -m gtperf.baseline` |
+| 4. Restore the published decisions | `python -m gtperf.decisions restore` |
+| 5. Send the rules' answers to the review queue | `python -m gtperf.rule_proposals` |
+| 6. Research one case with the agent (paid, needs a Claude API key) | `python -m gtperf.agent.reconcile 7873-3` |
+| 7. Review the answers | `streamlit run src/gtperf/review_page.py` |
+| 8. Test the Salesforce setup, nothing saved; add `deploy` to save it | `python -m gtperf.integration.setup_crm` |
+| 9. Preview the new records for Salesforce; add `load` to send them | `python -m gtperf.integration.crm` |
+| 10. Preview the ID links; add `references` to send them | `python -m gtperf.integration.migrate` |
+| 11. Build the unit registry | `python -m gtperf.master_data` |
+| 12. Check and label every hour of operation | `python -m gtperf.readiness` |
+| 13. Write the readiness report | `python -m gtperf.readiness_report` |
+| 14. Build the SQL database and run its queries | `python -m gtperf.warehouse` |
+| 15. Compare Salesforce with the golden record, read only | `python -m gtperf.integration.crm_check` |
+| 16. Download 72 monthly EIA files (742 MB) | `python -m gtperf.eia860m` |
+| 17. Read them into one table | `python -m gtperf.planned` |
+| 18. Follow every planned gas turbine | `python -m gtperf.schedule` |
+| 19. Write the report on planned start dates | `python -m gtperf.schedule_report` |
+| 20. Recompute the headline numbers | `python -m gtperf.baseline` |
 
-Steps 7 and 12 need a free Salesforce org. [The setup guide](docs/crm_setup.md) explains how. The
-decision log is not in the repo, so a fresh copy starts with every conflict open.
+Steps 8, 9, 10 and 15 need a free Salesforce org. [The setup guide](docs/crm_setup.md) explains how.
+
+**What you can reproduce.** The 35 decisions are in
+[data/labels/decision_log.csv](data/labels/decision_log.csv). Steps 1, 3 and 4 and the preview in step 9 give the
+same 16 operators and 135 generators. This was checked in a fresh copy, with the same downloaded files.
+The agent's own runs are not in the repository. Running it again costs money and can give other answers.
+To make your own decisions, skip step 4 and use steps 5 to 7.
 
 ## Where to look
 

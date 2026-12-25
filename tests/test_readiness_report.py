@@ -8,7 +8,12 @@ from test_readiness import RUN, make_raw
 from gtperf import readiness, readiness_report
 from gtperf.contracts import HOURLY_CONTRACT, ISSUES, STATES, enforce_contract
 from gtperf.readiness import clean_hours, save_clean_hours
-from gtperf.readiness_report import check_all, clock_change_days, daily_gap, write_report
+from gtperf.readiness_report import (
+    check_all,
+    clock_change_days,
+    daily_gap,
+    write_report,
+)
 
 STEADY = dict.fromkeys(range(72), 1.0)
 

@@ -21,9 +21,7 @@ REFERENCE_KEY = KEYS["System_Reference__c"]
 NUMBER = "<type>AutoNumber</type>"
 # Sent only while a number field is new: number the records already there, from 1. Sent
 # again later, it could restart the numbering.
-FIRST_TIME = (
-    "<populateExistingRows>true</populateExistingRows><startingNumber>1</startingNumber>"
-)
+FIRST_TIME = "<populateExistingRows>true</populateExistingRows><startingNumber>1</startingNumber>"
 FINISHED = ["Succeeded", "SucceededPartial", "Failed", "Canceled"]
 
 
@@ -96,8 +94,10 @@ def describe(status: dict) -> str:
     """The result in a few lines: how many parts passed, and each error."""
     detail = status["deployment_detail"]
     lines = [
-        f"{status['state']}: {detail['deployed_count']} of {detail['total_count']} "
-        f"parts passed, {detail['failed_count']} failed"
+        (
+            f"{status['state']}: {detail['deployed_count']} of {detail['total_count']} "
+            f"parts passed, {detail['failed_count']} failed"
+        )
     ]
     lines += [f"- {e['file']}: {e['message']}" for e in detail["errors"]]
     return "\n".join(lines)

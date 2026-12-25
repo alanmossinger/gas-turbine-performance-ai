@@ -7,7 +7,7 @@ import os
 import time
 import zipfile
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -37,6 +37,7 @@ def get_epa_api_key() -> str:
 
 
 EPA_BASE_URL = "https://api.epa.gov/easey"
+HOURLY_PATH = "emissions-mgmt/emissions/apportioned/hourly"
 OPEN_METEO_URL = "https://archive-api.open-meteo.com/v1/archive"
 # Ambient conditions that set air density at the compressor inlet.
 WEATHER_VARS = ["temperature_2m", "relative_humidity_2m", "surface_pressure"]
@@ -122,7 +123,7 @@ def file_checksum(path: Path) -> str:
 def manifest_entry(path: Path) -> dict:
     """Describe one raw file: dataset, pull time (UTC), row count, checksum."""
     relative = path.relative_to(RAW_DIR)
-    pulled = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
+    pulled = datetime.fromtimestamp(path.stat().st_mtime, tz=UTC)
     return {
         "file": relative.as_posix(),
         "dataset": relative.parent.as_posix(),
@@ -280,7 +281,7 @@ def pull_hourly_emissions(facility_id: int, years: range) -> list[Path]:
         }
         path = pull_if_missing(
             f"epa/hourly/{facility_id}_{year}.parquet",
-            lambda: epa_get_all("emissions-mgmt/emissions/apportioned/hourly", params),
+            lambda params=params: epa_get_all(HOURLY_PATH, params),
             HOURLY_SCHEMA,
         )
         if path:
@@ -295,7 +296,7 @@ def pull_weather(facility_id: int, years: range) -> list[Path]:
     for year in years:
         path = pull_if_missing(
             f"open_meteo/hourly/{facility_id}_{year}.parquet",
-            lambda: get_hourly_weather(lat, lon, year),
+            lambda year=year: get_hourly_weather(lat, lon, year),
             WEATHER_SCHEMA,
         )
         if path:

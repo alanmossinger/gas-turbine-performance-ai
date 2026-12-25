@@ -2,7 +2,6 @@
 
 import pandas as pd
 
-from gtperf.agent.review_queue import load_queue
 from gtperf.config import DATA_DIR, INTERIM_DIR
 from gtperf.matching import RULES, load_systems, match_records
 from gtperf.resolving import apply_rules, load_exceptions

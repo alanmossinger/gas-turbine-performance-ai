@@ -7,6 +7,9 @@ DATA_DIR = PROJECT_ROOT / "data"
 RAW_DIR = DATA_DIR / "raw"
 INTERIM_DIR = DATA_DIR / "interim"
 PROCESSED_DIR = DATA_DIR / "processed"
+# Git does not keep empty folders, so a fresh copy of the project has none of these.
+for folder in (INTERIM_DIR, PROCESSED_DIR):
+    folder.mkdir(parents=True, exist_ok=True)
 REPORTS_DIR = PROJECT_ROOT / "reports"
 MANIFEST_PATH = RAW_DIR / "MANIFEST.json"
 

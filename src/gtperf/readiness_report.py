@@ -227,15 +227,21 @@ def write_report(hours: pd.DataFrame, checks: pd.DataFrame) -> str:
     limits = [
         "Only gross load is known, not the power sold after the plant's own use.",
         "There are no sensors from inside the turbine, only stack and load data.",
-        "A meter that reads too high looks the same as a worn turbine. These checks "
-        "only catch readings that are too low.",
+        (
+            "A meter that reads too high looks the same as a worn turbine. These checks "
+            "only catch readings that are too low."
+        ),
         "The fault dates were set by hand. The cause is not known.",
-        "Unit 2 read 2 to 3% below normal from March to July 2022, around the fault. "
-        "That can be weather, a real change or a smaller meter error.",
+        (
+            "Unit 2 read 2 to 3% below normal from March to July 2022, around the fault. "
+            "That can be weather, a real change or a smaller meter error."
+        ),
         "The pass limits were chosen for this project. They are not an industry standard.",
         "Steady means at least three full hours in a row, so short runs are left out.",
-        f"The data ends in {YEARS[-1]}. It suits a study of the past, not live "
-        "monitoring.",
+        (
+            f"The data ends in {YEARS[-1]}. It suits a study of the past, not live "
+            "monitoring."
+        ),
     ]
     if len(short):
         units = " and ".join(
@@ -250,8 +256,10 @@ def write_report(hours: pd.DataFrame, checks: pd.DataFrame) -> str:
         [
             "# Data readiness",
             "",
-            f"Hourly operation, {FIRST_DAY} to {LAST_DAY}. "
-            "Written by `python -m gtperf.readiness_report`.",
+            (
+                f"Hourly operation, {FIRST_DAY} to {LAST_DAY}. "
+                "Written by `python -m gtperf.readiness_report`."
+            ),
             "",
             "## Is the data fit for modeling?",
             "",
@@ -261,8 +269,10 @@ def write_report(hours: pd.DataFrame, checks: pd.DataFrame) -> str:
             "",
             "## Quality scores",
             "",
-            "Each score is the lowest result among the checks of that dimension, so one "
-            "bad check cannot hide behind good ones.",
+            (
+                "Each score is the lowest result among the checks of that dimension, so one "
+                "bad check cannot hide behind good ones."
+            ),
             "",
             *markdown(scores.map(percent), "Dimension"),
             "",

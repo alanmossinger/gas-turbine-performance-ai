@@ -1,5 +1,10 @@
-"""The reviewer's decisions on the agent's proposals, kept as an audit log."""
+"""The reviewer's decisions on the agent's proposals, kept as an audit log.
 
+python -m gtperf.decisions publish   copies the log to a text file for the repository
+python -m gtperf.decisions restore   starts a fresh copy of the project from that file
+"""
+
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -12,9 +17,10 @@ from gtperf.agent.review_queue import (
     load_queue,
     save_queue,
 )
-from gtperf.config import INTERIM_DIR
+from gtperf.config import DATA_DIR, INTERIM_DIR
 
 DECISIONS_PATH = INTERIM_DIR / "review" / "decisions.parquet"
+PUBLISHED_PATH = DATA_DIR / "labels" / "decision_log.csv"
 COLUMNS = [
     "time",
     "reviewer",
@@ -43,6 +49,21 @@ def save_decisions(decisions: pd.DataFrame) -> Path:
     DECISIONS_PATH.parent.mkdir(parents=True, exist_ok=True)
     decisions.to_parquet(DECISIONS_PATH, index=False)
     return DECISIONS_PATH
+
+
+def publish_decisions() -> Path:
+    """Copy the log to the published file, which only holds public case numbers."""
+    load_decisions().to_csv(PUBLISHED_PATH, index=False)
+    return PUBLISHED_PATH
+
+
+def restore_decisions() -> int:
+    """Start from the published log. A log that is already here is never replaced."""
+    if DECISIONS_PATH.exists():
+        raise FileExistsError("There is a decision log already. Nothing was changed.")
+    published = pd.read_csv(PUBLISHED_PATH, dtype=str, keep_default_na=False)
+    save_decisions(published[COLUMNS])
+    return len(published)
 
 
 def final_answers(decisions: pd.DataFrame) -> pd.DataFrame:
@@ -110,3 +131,12 @@ def decide(
         save_decisions(log)
         queue.loc[this, "status"] = decision
         save_queue(queue)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["publish"]:
+        print(f"saved {publish_decisions()}")
+    elif sys.argv[1:] == ["restore"]:
+        print(f"restored {restore_decisions()} decisions")
+    else:
+        sys.exit(__doc__)

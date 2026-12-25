@@ -1,0 +1,22 @@
+check,case,expected,result,passed,checked_at
+rule,a correct demo customer,"accepted, then undone","accepted, then undone",True,2026-12-25T18:50:03+00:00
+rule,a correct demo turbine,"accepted, then undone","accepted, then undone",True,2026-12-25T18:50:04+00:00
+rule,a correct demo opportunity,"accepted, then undone","accepted, then undone",True,2026-12-25T18:50:04+00:00
+rule,a correct demo project,"accepted, then undone","accepted, then undone",True,2026-12-25T18:50:04+00:00
+rule,a correct reference,"accepted, then undone","accepted, then undone",True,2026-12-25T18:50:05+00:00
+rule,demo customer without DEMO-,"starts with DEMO-, and no other name does","starts with DEMO-, and no other name does",True,2026-12-25T18:50:05+00:00
+rule,public operator named DEMO-,"starts with DEMO-, and no other name does","starts with DEMO-, and no other name does",True,2026-12-25T18:50:05+00:00
+rule,demo turbine without DEMO-,"starts with DEMO-, and no other name does","starts with DEMO-, and no other name does",True,2026-12-25T18:50:05+00:00
+rule,demo turbine on a public operator,A demo asset needs a demo account,A demo asset needs a demo account,True,2026-12-25T18:50:06+00:00
+rule,demo opportunity without DEMO-,"starts with DEMO-, and no other name does","starts with DEMO-, and no other name does",True,2026-12-25T18:50:06+00:00
+rule,demo opportunity on a public operator,belongs to a demo account,belongs to a demo account,True,2026-12-25T18:50:06+00:00
+rule,project on a public operator,its account is a demo account,its account is a demo account,True,2026-12-25T18:50:06+00:00
+rule,project with another customer's turbine,must belong to the project's account,must belong to the project's account,True,2026-12-25T18:50:07+00:00
+rule,reference to two records,Fill in one record only,Fill in one record only,True,2026-12-25T18:50:07+00:00
+rule,reference whose key says something else,"The key is the system, the entity and the ID","The key is the system, the entity and the ID",True,2026-12-25T18:50:07+00:00
+rule,active reference with an end date,Fill in Valid To when the link is retired,Fill in Valid To when the link is retired,True,2026-12-25T18:50:07+00:00
+rule,the same reference twice,DUPLICATE_VALUE,DUPLICATE_VALUE,True,2026-12-25T18:50:08+00:00
+correction,asset 54426-GT1: value corrected,yes,yes,True,2026-12-25T18:50:19+00:00
+correction,the load ran again,{'already there': 135},{'already there': 135},True,2026-12-25T18:50:19+00:00
+correction,asset 54426-GT1: correction kept,yes,yes,True,2026-12-25T18:50:19+00:00
+correction,asset 54426-GT1: first value put back,yes,yes,True,2026-12-25T18:50:19+00:00

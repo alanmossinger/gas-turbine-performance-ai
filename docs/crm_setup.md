@@ -102,6 +102,28 @@ After the second load, the records were read back and compared with what was sen
 One account name differed: EIA's file has a space after it, and Salesforce removes it. The
 registry now removes such spaces itself.
 
+## 6. Give the script its own user
+
+The script should not run as an administrator. The practice org has one free integration license for this.
+Do it after `setup_crm deploy`, because the permission set comes from there.
+
+1. Setup > Users > **New User**. User License: **Salesforce Integration**. Profile: **Minimum Access - API Only
+   Integrations**. Use your own email, and a username that no other Salesforce user has. Save.
+2. On the new user's page, find **Permission Set License Assignments**, choose Edit Assignments, tick
+   **Salesforce API Integration**, and save.
+3. On the same page, under **Permission Set Assignments**, choose Edit Assignments, add **Master Data
+   Integration**, and save.
+4. External Client App Manager > your app > **Policies** > Edit. Set **Run As** to the new user. Save.
+
+Then check it. Salesforce must refuse both tries:
+
+```powershell
+python -m gtperf.integration.live_checks access
+```
+
+The `.env` file stays the same. To save new setup files or run the `correction` check, set Run As back to your
+own user first, and change it again afterwards. The wording on screen can differ a little.
+
 ## What the load does not do
 
 - It never deletes. A generator that was sent and later gets a new conflict keeps its last

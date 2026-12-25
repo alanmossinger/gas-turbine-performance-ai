@@ -86,8 +86,8 @@ flowchart TB
 "Agree" means the capacities are within 5% and the start years less than 2 years apart.
 
 The dotted line has run against a free Salesforce practice org. The first load created 15
-operators and 122 generators. The second updated the same 137 records and created none. The
-84 disputed generators were not sent. After a person made 19 decisions, 13 of those
+operators and 122 generators. A second one created none. Since 25 December 2026, a load never changes a
+record that is already there. The 84 disputed generators were not sent. After a person made 19 decisions, 13 of those
 generators had no open conflict left, and the next loads added them. Decision 0004 explains who decides what.
 
 | Box | Code |
@@ -207,12 +207,13 @@ depends on what the company already owns.
 | History and transactions | The raw, interim and processed zones (Level 2) |
 | Master data rules and data owner | Level 3 above: rules, a review queue and a person who approves |
 | CRM | `src/gtperf/integration/crm.py` loads a free Salesforce practice org. See `crm_setup.md` |
+| ID cross-reference table | The System Reference object in Salesforce, with 177 links. See `salesforce_master.md` |
 | ERP and write-back | Planned: a local mock ERP table |
 
 The registry in this repo uses the **consolidation** style: it combines the sources for
-analysis and sends nothing back to EPA or EIA. The golden record can be loaded into a CRM, in
-one direction only. The design above goes further, because approved records are sent back to
-the source systems.
+analysis and sends nothing back to EPA or EIA. New golden records are added to
+Salesforce, which is the master from then on. The design above goes further, because approved records are
+sent back to the source systems.
 
 
 # Decision record 0001
@@ -234,4 +235,5 @@ The usual format is an ADR (architecture decision record): a short file with a n
 - 2026-12-25: Data contract and readiness report added to Level 2. The project now follows `implementation_plan.md`, where Salesforce becomes the master. `current_state.md` shows what is built today.
 - 2026-12-25: Planned turbine history (72 monthly EIA files) and its start date report added to Level 2.
 - 2026-12-25: The Salesforce load now adds records and never changes one. The design for Salesforce as the master is in `salesforce_master.md`. See decision 0006.
-- 2026-12-25: The new Salesforce objects, fields and rules are in the practice org. No record was changed.
+- 2026-12-25: The new Salesforce objects, fields and rules are in the practice org. The 151 records are marked as public data and have 177 references to their EIA and EPA IDs.
+- 2026-12-25: One invented customer chain added. All 10 rules and the protection of a correction were tried in the live org. GitHub now runs the tests with exact package versions.

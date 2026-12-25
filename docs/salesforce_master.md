@@ -144,10 +144,10 @@ Each step is previewed, approved and read back before the next one.
 | 1 | Create the enterprise ID on Account, Asset and Opportunity | From files, approved by Alan | 3 fields | Done: 195 records, no number empty or repeated |
 | 2 | Test the setup files against the org without saving, then deploy them | Script, after Alan's approval | 2 objects, 3 fields, 1 shared list, 10 rules, 2 permission sets, 2 tabs, 2 page layouts | Done |
 | 3 | Mark the 151 existing records as public data, accounts first | Script, after Alan's approval | 151 updates | Done: 151 marked, 0 refused |
-| 4 | Add the system references | Script, after Alan's approval | 177 new records | Preview matches |
-| 5 | Create one demo customer, turbine, opportunity and project by hand | Alan | 4 records | Open |
-| 6 | Create the integration user and switch the connection to it | Alan | 1 user | Open |
-| 7 | Correct one value in Salesforce, run the load again, and check that it stays | Both | 1 value, then restored | Open |
+| 4 | Add the system references | Script, after Alan's approval | 177 new records | Done: 177 added, a second run added 0 |
+| 5 | Create one demo customer, turbine, opportunity and project | Script, approved by Alan | 4 records | Done |
+| 6 | Create the integration user and switch the connection to it. [How](crm_setup.md#6-give-the-script-its-own-user) | Alan | 1 user | Open |
+| 7 | Correct one value in Salesforce, run the load again, and check that it stays | Script, approved by Alan | 1 value, then restored | Done: the correction stayed |
 
 ```
 python -m gtperf.integration.setup_crm              # step 2: test, nothing saved
@@ -155,6 +155,10 @@ python -m gtperf.integration.setup_crm deploy       # step 2: test, then save
 python -m gtperf.integration.migrate                # steps 3 and 4: preview
 python -m gtperf.integration.migrate mark           # step 3
 python -m gtperf.integration.migrate references     # step 4
+python -m gtperf.integration.live_checks demo       # step 5
+python -m gtperf.integration.live_checks access     # step 6: must be refused
+python -m gtperf.integration.live_checks correction # step 7, run as an administrator
+python -m gtperf.integration.live_checks rules      # tries bad records, keeps none
 ```
 
 Every number in the preview must match this table before anything is written.
@@ -166,7 +170,7 @@ Every number in the preview must match this table before anything is written.
 | 1 and 2 | Delete the new fields and objects in Object Manager. Possible only before other systems use the enterprise IDs, because deleted numbers do not come back |
 | 3 | Empty the field on the records in the saved list |
 | 4 | Delete the records in the saved list, by reference key |
-| 5 | Delete the four demo records |
+| 5 | Delete the four demo records, the project first |
 | 6 | Switch the connection back and deactivate the user |
 
 Before step 3, the current records are saved to a local file.
@@ -185,6 +189,7 @@ Before step 3, the current records are saved to a local file.
 - One practice org. A company would test in a sandbox first, then deploy to production.
 - All accounts in the org get a number, also the 13 samples that came with it. They stay without a
   record source, so they are not part of the project.
+- Enterprise IDs can have gaps, because a refused record may use up a number.
 - If this practice org is lost, the enterprise IDs are lost with it. A real production org is backed up.
 - There is no Site object yet. The plant is part of the asset name and of the EIA key.
 - Approval inside Salesforce comes in stage 3. Until then the steward edits the record directly.

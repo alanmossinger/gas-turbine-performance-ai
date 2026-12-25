@@ -22,12 +22,18 @@ def screen_units(annual: pd.DataFrame) -> pd.DataFrame:
         "primaryFuelInfo"
     ].str.contains("Natural Gas", na=False)
     hours = annual[is_gas_ct].pivot_table(
-        index=["facilityName", "facilityId", "unitId"], columns="year", values="countOpTime"
+        index=["facilityName", "facilityId", "unitId"],
+        columns="year",
+        values="countOpTime",
     )
     hours["n_years"] = hours[list(YEARS)].notna().sum(axis=1)
     hours["mean_hours"] = hours[list(YEARS)].mean(axis=1)
-    hours["kept"] = (hours["n_years"] == len(YEARS)) & (hours["mean_hours"] >= MIN_MEAN_HOURS)
-    hours["reason"] = [screening_reason(n, m) for n, m in zip(hours["n_years"], hours["mean_hours"])]
+    hours["kept"] = (hours["n_years"] == len(YEARS)) & (
+        hours["mean_hours"] >= MIN_MEAN_HOURS
+    )
+    hours["reason"] = [
+        screening_reason(n, m) for n, m in zip(hours["n_years"], hours["mean_hours"])
+    ]
     return hours.sort_values("mean_hours", ascending=False)
 
 
@@ -37,8 +43,10 @@ def save_screening_report(table: pd.DataFrame) -> Path:
         "# Unit screening",
         "",
         f"Natural gas combustion turbines in {STATE}, {YEARS[0]}-{YEARS[-1]}, from EPA annual data.",
-        f"Rule (decision 0002): all {len(YEARS)} years reported and a mean of at least "
-        f"{MIN_MEAN_HOURS} operating hours a year. {table['kept'].sum()} of {len(table)} units kept.",
+        (
+            f"Rule (decision 0002): all {len(YEARS)} years reported and a mean of at least "
+            f"{MIN_MEAN_HOURS} operating hours a year. {table['kept'].sum()} of {len(table)} units kept."
+        ),
         "",
         "| Plant | EPA ID | Unit | Years | Mean h/year | Result |",
         "|---|---:|---|---:|---:|---|",

@@ -56,9 +56,7 @@ def epa_generators(epa: pd.DataFrame) -> pd.DataFrame:
     )
 
 
-def gas_turbine_year_gap(
-    generators: pd.DataFrame, eia: pd.DataFrame
-) -> pd.Series:
+def gas_turbine_year_gap(generators: pd.DataFrame, eia: pd.DataFrame) -> pd.Series:
     """Years from EPA's start year to the closest gas turbine in the same block."""
     block = ["eia_plant_id", "eia_block"]
     gas = eia[eia["prime_mover"] == "CT"].dropna(subset=["eia_block"])
@@ -161,7 +159,9 @@ if __name__ == "__main__":
     cases = find_exceptions(generators)
     print(cases["issue"].value_counts().to_string())
     print(f"saved {len(cases)} cases to {save_exceptions(cases)}")
-    print("values that cannot be compared:", int(unusable_values(generators).sum().sum()))
+    print(
+        "values that cannot be compared:", int(unusable_values(generators).sum().sum())
+    )
     unmatched = unmatched_generators(sources)
     print(unmatched.drop_duplicates(UNIT_KEY)["reason"].value_counts().to_string())
     print(f"saved {len(unmatched)} unmatched rows to {save_unmatched(unmatched)}")

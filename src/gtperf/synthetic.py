@@ -33,7 +33,10 @@ def system_copy(truth: pd.DataFrame, system: str, seed: int) -> pd.DataFrame:
 
 
 SHORT_FORMS = {
-    "POWER": "PWR", "ENERGY": "ENGY", "UTILITIES": "UTIL", "GENERATION": "GEN"
+    "POWER": "PWR",
+    "ENERGY": "ENGY",
+    "UTILITIES": "UTIL",
+    "GENERATION": "GEN",
 }
 
 

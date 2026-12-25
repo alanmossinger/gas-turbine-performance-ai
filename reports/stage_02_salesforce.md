@@ -1,6 +1,7 @@
 # Stage 2: Salesforce as the master
 
-In progress. The design is in [salesforce_master.md](../docs/salesforce_master.md).
+One step is open: the limited user for the script. The design is in
+[salesforce_master.md](../docs/salesforce_master.md).
 
 ## Log
 
@@ -19,6 +20,16 @@ In progress. The design is in [salesforce_master.md](../docs/salesforce_master.m
 | 2026-12-25 | Our records marked as public data, accounts first | 16 accounts and 135 assets marked, 0 refused | `LIVE-PRACTICE-ORG` |
 | 2026-12-25 | Read back after the marking | The 151 marks match the undo list; the 44 sample records have none; no other value changed except the dates that Salesforce sets | `LIVE-PRACTICE-ORG` |
 | 2026-12-25 | Read-only comparison with the golden record, now with the mark | 842 values, 0 different | `LIVE-PRACTICE-ORG` |
+| 2026-12-25 | System references added | 177 created, 0 refused: 16 EIA operators, 135 EIA generators, 26 EPA units | `LIVE-PRACTICE-ORG` |
+| 2026-12-25 | Each reference read back with the record it points to | 177 of 177 as planned, no key repeated | `LIVE-PRACTICE-ORG` |
+| 2026-12-25 | The same command run again | 0 created, 177 already there | `LIVE-PRACTICE-ORG` |
+| 2026-12-25 | Demo chain added and read back: customer `CUST-000030`, turbine `AST-000136`, opportunity `OPP-000032`, project `PRJ-000001` | 4 records, linked to each other and to no public record | `LIVE-PRACTICE-ORG`, with `SIMULATED` records |
+| 2026-12-25 | Rule check: 5 correct records | 5 accepted, then undone | `LIVE-PRACTICE-ORG` |
+| 2026-12-25 | Rule check: 12 bad records, covering all 10 rules, one of them from both sides, and the unique key | 12 refused with the expected message; record counts unchanged | `LIVE-PRACTICE-ORG` |
+| 2026-12-25 | Asset `54426-GT1`: capacity changed by 1 MW, all 135 assets loaded again | 135 already there, 0 changed; the correction stayed, then the first value was put back | `LIVE-PRACTICE-ORG` |
+| 2026-12-25 | Comparison with the golden record afterwards | 842 values, 0 different | `LIVE-PRACTICE-ORG` |
+
+Each case of the last checks is in [stage_02_checks.csv](stage_02_checks.csv).
 
 **Bug found by the read-back.** The deploy tool numbers existing records only while the number field is new.
 It looked for the field in a list that leaves out hidden fields, and new fields start hidden. A second deploy
@@ -27,7 +38,18 @@ could have restarted the numbering. It now reads the field definitions, which in
 **Gap found after the marking.** The load did not send the mark. The rule that an asset and its account have the
 same source would have refused every new asset of a marked operator. The load now sends the mark.
 
+**One record, two names.** Asset `AST-000019` is generator `612-PFM3C` for EIA and unit `612-PFM3C` for EPA. Each
+system keeps its own ID, and both references lead to the same asset. Here the two IDs happen to look alike.
+
 Of the 195 numbered records, 151 are ours: 16 accounts and 135 assets. The other 44 came with the org.
 
-The deployment shows that Salesforce accepts the files. It does not show that each rule blocks what it should.
-That is still to be checked with real records.
+**How a rule is tried without leaving a bad record.** The bad record goes in a request that is all or nothing, and
+its last step always fails. If the rule did not work, Salesforce would still undo everything.
+
+**The first rule check was wrong.** It said that 7 bad records were accepted, among them the same unique key
+twice, which cannot be. Salesforce had run the last step before the tested one, so nothing had been tested. The
+last step now needs the ID of the tested record, so it cannot run first.
+
+**Still open.** The script runs as an administrator. It needs its own user with the Master Data Integration
+permission set. Then `python -m gtperf.integration.live_checks access` must show that Salesforce refuses a change
+and a deletion.

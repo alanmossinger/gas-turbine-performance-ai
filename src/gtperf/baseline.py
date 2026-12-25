@@ -32,9 +32,9 @@ from gtperf.decisions import final_answers, load_decisions
 from gtperf.integration.crm import build_accounts, ready_to_send
 from gtperf.integration.crm_check import RESULT_PATH
 from gtperf.master_data import UNIT_KEY, load_registry_sources
-from gtperf.schedule import due_turbines, load_turbines
 from gtperf.resolving import apply_rules
 from gtperf.rule_proposals import RULE_RUN
+from gtperf.schedule import due_turbines, load_turbines
 from gtperf.scoring import compare_agent, load_labels, score_answers, score_rules
 
 PUBLIC, SIMULATED = "PUBLIC-OBSERVED", "SIMULATED"
@@ -221,7 +221,9 @@ def measure() -> pd.DataFrame:
 def save_ledger(table: pd.DataFrame) -> Path:
     """Stamp each row with the date and commit, and write the ledger."""
     command = ["git", "rev-parse", "--short", "HEAD"]
-    commit = subprocess.run(command, cwd=PROJECT_ROOT, capture_output=True, text=True)
+    commit = subprocess.run(  # empty outside a git checkout
+        command, cwd=PROJECT_ROOT, capture_output=True, text=True, check=False
+    )
     order = ["metric", "value", "out_of", "evidence", "source", "note"]
     ledger = table[order].assign(
         checked_on=datetime.now(UTC).date().isoformat(), commit=commit.stdout.strip()

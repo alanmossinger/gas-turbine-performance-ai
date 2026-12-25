@@ -7,7 +7,9 @@ from gtperf.config import MIN_MEAN_HOURS, YEARS
 from gtperf.screening import screen_units, screening_reason
 
 
-def make_annual(unit_id: str, hours_by_year: dict, fuel: str = "Pipeline Natural Gas") -> pd.DataFrame:
+def make_annual(
+    unit_id: str, hours_by_year: dict, fuel: str = "Pipeline Natural Gas"
+) -> pd.DataFrame:
     """Annual rows for one made-up unit, in the shape of the EPA annual files."""
     return pd.DataFrame(
         {
@@ -23,7 +25,9 @@ def make_annual(unit_id: str, hours_by_year: dict, fuel: str = "Pipeline Natural
 
 
 def test_reason_names_the_rule_that_failed():
-    assert screening_reason(len(YEARS) - 1, MIN_MEAN_HOURS + 1).startswith("dropped: reported in")
+    assert screening_reason(len(YEARS) - 1, MIN_MEAN_HOURS + 1).startswith(
+        "dropped: reported in"
+    )
     assert screening_reason(len(YEARS), MIN_MEAN_HOURS - 1).startswith("dropped: mean")
     assert screening_reason(len(YEARS), MIN_MEAN_HOURS).startswith("kept")
 

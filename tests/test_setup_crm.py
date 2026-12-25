@@ -40,7 +40,7 @@ class FakeOrg:
         self.asked.append(switches)
         return {"asyncId": "1", "state": "Queued"}
 
-    def checkDeployStatus(self, number: str) -> dict:  # noqa: N802
+    def checkDeployStatus(self, number: str) -> dict:
         """First still working, then finished."""
         detail = DETAIL | {"errors": [ERROR]}
         return {"state": self.states.pop(0), "deployment_detail": detail}

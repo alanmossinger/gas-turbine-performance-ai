@@ -97,8 +97,10 @@ def draw_curves(groups: dict[str, pd.DataFrame]) -> Figure:
 def share_table(groups: dict[str, pd.DataFrame]) -> list[str]:
     """Markdown rows: share running after 0, 3, 6 and 12 months."""
     lines = [
-        "| Turbines | Number | Plants | On the first date | 3 months later "
-        "| 6 months later | 12 months later |",
+        (
+            "| Turbines | Number | Plants | On the first date | 3 months later "
+            "| 6 months later | 12 months later |"
+        ),
         "|---|---|---|---|---|---|---|",
     ]
     for name, due in groups.items():
@@ -133,67 +135,95 @@ def write_report(
     text = [
         "# Do planned gas turbines start on time?",
         "",
-        f"Source: EIA-860M, the monthly U.S. generator list, {FIRST_MONTH} to "
-        f"{LAST_MONTH} (72 files). Evidence label: PUBLIC-OBSERVED.",
+        (
+            f"Source: EIA-860M, the monthly U.S. generator list, {FIRST_MONTH} to "
+            f"{LAST_MONTH} (72 files). Evidence label: PUBLIC-OBSERVED."
+        ),
         "",
         "## Answer",
         "",
-        f"**{share[0]:.0%} of planned gas turbines were running by the first planned "
-        f"month, and {share[HORIZON]:.0%} a year after it.** With 95% confidence the "
-        f"shares are between {ranges[0][0]:.0%} and {ranges[0][1]:.0%}, and between "
-        f"{ranges[HORIZON][0]:.0%} and {ranges[HORIZON][1]:.0%}.",
+        (
+            f"**{share[0]:.0%} of planned gas turbines were running by the first planned "
+            f"month, and {share[HORIZON]:.0%} a year after it.** With 95% confidence the "
+            f"shares are between {ranges[0][0]:.0%} and {ranges[0][1]:.0%}, and between "
+            f"{ranges[HORIZON][0]:.0%} and {ranges[HORIZON][1]:.0%}."
+        ),
         "",
-        "![Share of turbines running after the first planned date]"
-        "(figures/stage1_planned_start_dates.png)",
+        (
+            "![Share of turbines running after the first planned date]"
+            "(figures/stage1_planned_start_dates.png)"
+        ),
         "",
         *share_table(groups),
         "",
-        f"The table covers {len(due)} turbines whose first planned date was at least "
-        f"{HORIZON} months before the last file. Of these, {ended.get('started', 0)} "
-        f"started, {ended.get('canceled or postponed', 0)} were canceled or postponed, "
-        f"{ended.get('still planned', 0)} are still planned, and "
-        f"{ended.get('outcome unknown', 0)} left the list without a known outcome. "
-        "Every one that did not start counts as not running.",
+        (
+            f"The table covers {len(due)} turbines whose first planned date was at least "
+            f"{HORIZON} months before the last file. Of these, {ended.get('started', 0)} "
+            f"started, {ended.get('canceled or postponed', 0)} were canceled or postponed, "
+            f"{ended.get('still planned', 0)} are still planned, and "
+            f"{ended.get('outcome unknown', 0)} left the list without a known outcome. "
+            "Every one that did not start counts as not running."
+        ),
         "",
-        "**What it means for planning:** look at the stage, not only the date. A "
-        "turbine under construction usually comes months late. Of the turbines whose "
-        f"construction had not started, {lost:.0%} were canceled or postponed.",
+        (
+            "**What it means for planning:** look at the stage, not only the date. A "
+            "turbine under construction usually comes months late. Of the turbines whose "
+            f"construction had not started, {lost:.0%} were canceled or postponed."
+        ),
         "",
-        "Part of the gap comes from time: early projects also have dates further away. "
-        f"Among turbines planned more than {HORIZON} months ahead, {far[0]:.0%} of "
-        f"those under construction ran a year after the date, against {far[1]:.0%} of the "
-        "others. The groups are then small, so read this as a direction.",
+        (
+            "Part of the gap comes from time: early projects also have dates further away. "
+            f"Among turbines planned more than {HORIZON} months ahead, {far[0]:.0%} of "
+            f"those under construction ran a year after the date, against {far[1]:.0%} of the "
+            "others. The groups are then small, so read this as a direction."
+        ),
         "",
         "## How dates move",
         "",
-        f"From one month to the next, {later:.1%} of the dates moved later and "
-        f"{earlier:.1%} moved earlier. A typical move later is "
-        f"{moves[moves > 0].median():.0f} months.",
+        (
+            f"From one month to the next, {later:.1%} of the dates moved later and "
+            f"{earlier:.1%} moved earlier. A typical move later is "
+            f"{moves[moves > 0].median():.0f} months."
+        ),
         "",
         "## The list today",
         "",
         "| November | Planned turbines | Plants | Capacity (GW) |",
         "|---|---|---|---|",
-        *[f"| {r.month[:4]} | {r.turbines} | {r.plants} | {r.gw:.1f} |"
-          for r in history.itertuples()],
+        *[
+            f"| {r.month[:4]} | {r.turbines} | {r.plants} | {r.gw:.1f} |"
+            for r in history.itertuples()
+        ],
         "",
-        f"One plant, {biggest.index[0]}, has {biggest.iloc[0]} of the {len(now)} "
-        "turbines. So count plants or capacity, not only turbines.",
+        (
+            f"One plant, {biggest.index[0]}, has {biggest.iloc[0]} of the {len(now)} "
+            "turbines. So count plants or capacity, not only turbines."
+        ),
         "",
         "## Limits",
         "",
-        "- EIA does not say why a date moved. Permits, money, parts and grid "
-        "connections all look the same here. This is the owner's plan, not a "
-        "manufacturer's delivery or installation schedule.",
-        "- For turbines already on the first list, the first date is the plan in "
-        f"{pd.Period(FIRST_MONTH):%B %Y}. It may have moved before.",
+        (
+            "- EIA does not say why a date moved. Permits, money, parts and grid "
+            "connections all look the same here. This is the owner's plan, not a "
+            "manufacturer's delivery or installation schedule."
+        ),
+        (
+            "- For turbines already on the first list, the first date is the plan in "
+            f"{pd.Period(FIRST_MONTH):%B %Y}. It may have moved before."
+        ),
         "- Turbines at one plant move together. The ranges above allow for that.",
-        f"- {unseen} of the {started} turbines that started after {FIRST_MONTH} were "
-        "never on a planned list. Nothing is known about their plans.",
-        "- Two turbines changed plant number before they started. They were linked by "
-        "hand; see `MOVED_GENERATORS` in `config.py`.",
-        "- Only generators at sites of 1 MW or more are listed. Steam turbines of "
-        "combined cycle plants are left out.",
+        (
+            f"- {unseen} of the {started} turbines that started after {FIRST_MONTH} were "
+            "never on a planned list. Nothing is known about their plans."
+        ),
+        (
+            "- Two turbines changed plant number before they started. They were linked by "
+            "hand; see `MOVED_GENERATORS` in `config.py`."
+        ),
+        (
+            "- Only generators at sites of 1 MW or more are listed. Steam turbines of "
+            "combined cycle plants are left out."
+        ),
         "",
         "## Reproduce",
         "",

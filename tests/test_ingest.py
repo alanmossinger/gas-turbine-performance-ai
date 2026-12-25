@@ -34,14 +34,18 @@ def test_check_schema_passes_a_good_table():
 def test_rejected_table_is_not_saved(tmp_path, monkeypatch):
     monkeypatch.setattr(ingest, "RAW_DIR", tmp_path)
     bad = make_hourly_table().drop(columns="grossLoad")
-    result = ingest.pull_if_missing("epa/hourly/bad.parquet", lambda: bad, HOURLY_SCHEMA)
+    result = ingest.pull_if_missing(
+        "epa/hourly/bad.parquet", lambda: bad, HOURLY_SCHEMA
+    )
     assert result is None
     assert not (tmp_path / "epa/hourly/bad.parquet").exists()
 
 
 def test_good_table_is_saved(tmp_path, monkeypatch):
     monkeypatch.setattr(ingest, "RAW_DIR", tmp_path)
-    result = ingest.pull_if_missing("epa/hourly/good.parquet", make_hourly_table, HOURLY_SCHEMA)
+    result = ingest.pull_if_missing(
+        "epa/hourly/good.parquet", make_hourly_table, HOURLY_SCHEMA
+    )
     assert result == tmp_path / "epa/hourly/good.parquet"
     assert result.exists()
 

@@ -12,7 +12,9 @@ from gtperf.decisions import (
     COLUMNS,
     decide,
     load_decisions,
+    publish_decisions,
     rejected_without_answer,
+    restore_decisions,
     save_decisions,
 )
 from gtperf.golden_record import build_golden_record
@@ -213,3 +215,17 @@ def test_a_generator_that_appears_twice_stops_the_golden_record():
     twice = pd.concat([GENERATORS, GENERATORS.head(1)], ignore_index=True)
     with pytest.raises(ValueError, match="twice"):
         build_golden_record(twice, CASES, load_decisions())
+
+
+def test_a_fresh_copy_gets_the_same_decisions_and_never_loses_its_own(
+    monkeypatch, tmp_path
+):
+    monkeypatch.setattr(decisions, "PUBLISHED_PATH", tmp_path / "log.csv")
+    decide("r1", "capacity", "rejected", "Reviewer", "Wrong, see page 3", "C")
+    before = load_decisions()
+    publish_decisions()
+    with pytest.raises(FileExistsError):
+        restore_decisions()
+    decisions.DECISIONS_PATH.unlink()
+    assert restore_decisions() == 1
+    pd.testing.assert_frame_equal(load_decisions(), before, check_dtype=False)
