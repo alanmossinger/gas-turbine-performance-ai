@@ -46,7 +46,7 @@ flowchart TB
     AGENT["<b>Agent</b><br/>investigates and proposes"]
     TOOLS["<b>Read-only tools</b><br/>EPA and EIA values<br/>7 owner site plans"]
     QUEUE[("<b>Review queue</b><br/>answer, reason, evidence")]
-    PERSON(["<b>Person</b><br/>approves or rejects"])
+    PERSON(["<b>Person</b><br/>approves, rejects<br/>or corrects"])
     LOG[("<b>Decision log</b><br/>who, when, why")]
     GOLD[("<b>Golden record</b><br/>one row per generator")]
     CRM["<b>CRM</b><br/>operators and generators"]
@@ -60,7 +60,7 @@ flowchart TB
     AGENT -->|"numbers and quotes<br/>checked by code"| QUEUE
     QUEUE --> PERSON
     PERSON --> LOG
-    LOG -->|"approved only"| GOLD
+    LOG -->|"approved or corrected"| GOLD
     GOLD -.->|"no open conflict,<br/>matched on external ID"| CRM
 
     classDef code fill:#dbeafe,stroke:#1d4ed8,color:#111827
@@ -76,14 +76,15 @@ flowchart TB
 1. **Rules go first.** They are free and always give the same answer.
 2. **The agent only proposes.** It has no tool that approves an answer or changes a record.
 3. **One gate.** Answers from rules and agent wait in the same queue for the same person.
-4. **Only settled records leave.** Until a person approves an answer, a disputed generator
+4. **Only settled records leave.** Until a person settles every answer, a disputed generator
    keeps its EIA value in the golden record, marked "in conflict", and is not sent to the CRM.
 
 "Agree" means the capacities are within 5% and the start years less than 2 years apart.
 
 The dotted line has run against a free Salesforce practice org. The first load created 15
 operators and 122 generators. The second updated the same 137 records and created none. The
-84 disputed generators were not sent. Decision 0004 explains who decides what.
+84 disputed generators were not sent. After a person made 19 decisions, 13 of those
+generators had no open conflict left, and the next loads added them. Decision 0004 explains who decides what.
 
 | Box | Code |
 |---|---|

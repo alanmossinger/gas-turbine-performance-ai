@@ -80,3 +80,19 @@ def test_approve_records_the_name_and_empties_the_list(page):
         ["Reviewer", "approved"]
     ]
     assert page.success[0].value == "Nothing is waiting for review."
+
+
+def test_a_rejected_proposal_stays_until_it_has_an_answer(page):
+    page.sidebar.text_input[0].set_value("Reviewer").run()
+    page.main.text_input[0].set_value("Wrong.").run()
+    page.main.button[1].click().run()
+    assert page.info[0].value.startswith("You rejected this proposal.")
+    assert [button.disabled for button in page.main.button] == [True, True]
+    page.main.selectbox[1].select("C").run()
+    page.main.text_input[0].set_value("Both are right.").run()
+    page.main.button[1].click().run()
+    assert not page.exception
+    assert load_decisions()["corrected_answer"].tolist() == ["", "C"]
+    assert page.success[0].value == "Nothing is waiting for review."
+    rejected = [m.value for m in page.sidebar.metric if m.label.startswith("Rejected")]
+    assert rejected == ["1", "0"]

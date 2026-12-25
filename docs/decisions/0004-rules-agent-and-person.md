@@ -22,8 +22,8 @@ Option 3.
 |---|---|---|
 | Rules | Conflicts with a known pattern (16 of 89 fields) | Read documents |
 | Agent | Nothing. It proposes an answer with its evidence | Approve, or change the golden record or the CRM |
-| Person | Approves or rejects every proposal, from rules and agent alike | Decide without giving a name, or reject without a reason |
-| Ordinary code | Nothing. It applies approved answers and loads the CRM | Send a generator whose conflict is still open |
+| Person | Approves, rejects or corrects every proposal, from rules and agent alike | Decide without giving a name, or reject without a reason |
+| Ordinary code | Nothing. It applies the person's answers and loads the CRM | Send a generator whose conflict is still open |
 
 Customer records are matched by rules alone, with no agent. On the synthetic customers the
 rules found all 39 true matches among 43 records and made no false merge.

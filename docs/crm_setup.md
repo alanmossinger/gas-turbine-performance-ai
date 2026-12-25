@@ -91,8 +91,14 @@ Result on 2026-12-24:
 |---|---|---|---|
 | First | 15 created | 122 created | 137 |
 | Second | 15 updated | 122 updated | 137 |
+| After 13 approvals | 1 created, 15 updated | 9 created, 122 updated | 147 |
+| Repeated | 16 updated | 131 updated | 147 |
+| After 6 more decisions | 16 updated | 4 created, 131 updated | 151 |
 
-The records were then read back and compared with what was sent. All 122 assets matched.
+The 13 approvals were rule answers, approved as a group. The 6 later answers were
+reviewed with their evidence: 5 approved and 1 rejected.
+
+After the second load, the records were read back and compared with what was sent. All 122 assets matched.
 One account name differed: EIA's file has a space after it, and Salesforce removes it. The
 registry now removes such spaces itself.
 

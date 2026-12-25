@@ -8,7 +8,13 @@ import pytest
 from gtperf import agent, decisions
 from gtperf.agent import review_queue
 from gtperf.agent.review_queue import load_queue, save_queue
-from gtperf.decisions import decide, load_decisions
+from gtperf.decisions import (
+    COLUMNS,
+    decide,
+    load_decisions,
+    rejected_without_answer,
+    save_decisions,
+)
 from gtperf.golden_record import build_golden_record
 
 GENERATORS = pd.DataFrame(
@@ -118,6 +124,70 @@ def test_a_proposal_is_decided_only_once():
     with pytest.raises(ValueError, match="no longer waiting"):
         decide("r1", "capacity", "rejected", "Reviewer", "Changed my mind.")
     assert load_decisions()["reviewer"].tolist() == ["Reviewer"]
+
+
+@pytest.mark.parametrize(
+    ("corrected", "value", "status"),
+    [
+        ("A", 100, "EIA value kept"),
+        ("C", 100, "both right"),
+        ("D", 100, "undecided"),
+    ],
+)
+def test_a_rejection_can_carry_the_right_answer(corrected, value, status):
+    decide("r1", "capacity", "rejected", "Reviewer", "Wrong.", corrected)
+    row = golden().loc["1-ST1"]
+    assert (row["capacity_mw"], row["capacity_status"]) == (value, status)
+    log = load_decisions()
+    assert log[["decision", "answer", "corrected_answer"]].values.tolist() == [
+        ["rejected", "B", corrected]
+    ]
+
+
+def test_a_correction_to_b_uses_the_epa_value():
+    save_queue(load_queue().assign(answer="A"))
+    decide("r1", "capacity", "rejected", "Reviewer", "EPA is right.", "B")
+    assert golden().loc["1-ST1", "capacity_mw"] == 120
+
+
+def test_the_right_answer_can_be_added_once_after_a_rejection():
+    decide("r1", "capacity", "rejected", "Reviewer", "Wrong.")
+    assert len(rejected_without_answer(load_queue(), load_decisions())) == 1
+    decide("r1", "capacity", "rejected", "Reviewer", "Both are right.", "C")
+    assert golden().loc["1-ST1", "capacity_status"] == "both right"
+    assert load_decisions()["corrected_answer"].tolist() == ["", "C"]
+    assert rejected_without_answer(load_queue(), load_decisions()).empty
+    with pytest.raises(ValueError, match="no longer waiting"):
+        decide("r1", "capacity", "rejected", "Reviewer", "Again.", "A")
+
+
+def test_a_newer_proposal_replaces_the_need_for_an_answer():
+    decide("r1", "capacity", "rejected", "Reviewer", "Wrong.")
+    newer = load_queue().assign(run_id="r2", status="waiting for review")
+    save_queue(pd.concat([load_queue(), newer], ignore_index=True))
+    assert rejected_without_answer(load_queue(), load_decisions()).empty
+
+
+@pytest.mark.parametrize(
+    ("decision", "corrected", "message"),
+    [
+        ("approved", "A", "clear the corrected"),
+        ("rejected", "X", "A, B, C or D"),
+        ("rejected", "B", "Approve it instead"),
+    ],
+)
+def test_a_wrong_correction_is_not_recorded(decision, corrected, message):
+    with pytest.raises(ValueError, match=message):
+        decide("r1", "capacity", decision, "Reviewer", "Why.", corrected)
+    assert load_decisions().empty
+    assert load_queue()["status"].tolist() == ["waiting for review"]
+
+
+def test_a_log_from_before_corrections_still_works():
+    decide("r1", "capacity", "approved", "Reviewer", "")
+    save_decisions(load_decisions().drop(columns="corrected_answer"))
+    assert list(load_decisions().columns) == COLUMNS
+    assert golden().loc["1-ST1", "capacity_mw"] == 120
 
 
 def test_no_agent_module_can_approve_or_write_the_golden_record():

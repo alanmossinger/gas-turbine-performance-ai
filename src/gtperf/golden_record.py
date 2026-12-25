@@ -1,6 +1,6 @@
 """The golden record: one trusted row per Florida generator.
 
-It starts from EIA. A field in conflict changes only after a person approves it.
+It starts from EIA. A field in conflict changes only after a person's decision.
 """
 
 from pathlib import Path
@@ -9,7 +9,7 @@ import pandas as pd
 
 from gtperf.config import INTERIM_DIR
 from gtperf.conflicts import compare_generators
-from gtperf.decisions import load_decisions
+from gtperf.decisions import final_answers, load_decisions
 from gtperf.master_data import load_registry_sources
 from gtperf.resolving import load_exceptions
 
@@ -40,7 +40,7 @@ STATUS = {
 def build_golden_record(
     generators: pd.DataFrame, cases: pd.DataFrame, decisions: pd.DataFrame
 ) -> pd.DataFrame:
-    """Start from EIA, mark the conflicts, then apply the approved decisions."""
+    """Start from EIA, mark the conflicts, then apply the final answers."""
     plant = generators["eia_plant_id"].astype(str)
     keyed = generators.assign(case_id=plant + "-" + generators["eia_generator_id"])
     golden = keyed[list(GOLDEN_COLUMNS)].rename(columns=GOLDEN_COLUMNS)
@@ -50,13 +50,11 @@ def build_golden_record(
         in_conflict = issues.str.contains(field)
         words = in_conflict.map({True: "in conflict", False: "no conflict"})
         golden[f"{field}_status"] = words
-    approved = decisions[decisions["decision"] == "approved"]
-    latest = approved.drop_duplicates(["case_id", "field"], keep="last")
-    for row in latest.itertuples():
+    for row in final_answers(decisions).itertuples():
         column, epa_column = FIELDS[row.field]
-        if row.answer == "B":
+        if row.final_answer == "B":
             golden.loc[row.case_id, column] = golden.loc[row.case_id, epa_column]
-        golden.loc[row.case_id, f"{row.field}_status"] = STATUS[row.answer]
+        golden.loc[row.case_id, f"{row.field}_status"] = STATUS[row.final_answer]
     return golden.reset_index()
 
 
