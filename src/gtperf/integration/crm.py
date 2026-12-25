@@ -24,10 +24,12 @@ KEYS = {
     "Asset": "EIA_Generator_Key__c",
     "System_Reference__c": "Reference_Key__c",
 }
+# Every record from this load is public data; Salesforce keeps invented ones apart.
+SOURCE = {"Record_Source__c": "Public data"}
 # Custom fields that must exist in the org before the first load.
 CUSTOM_FIELDS = {
-    "Account": [KEYS["Account"]],
-    "Asset": [KEYS["Asset"], "Capacity_MW__c", "Start_Year__c"],
+    "Account": [KEYS["Account"], *SOURCE],
+    "Asset": [KEYS["Asset"], "Capacity_MW__c", "Start_Year__c", *SOURCE],
 }
 # Only these are sent, so a new or unknown status is always held back.
 SETTLED = ["no conflict", STATUS["A"], STATUS["B"], STATUS["C"]]
@@ -47,7 +49,10 @@ def ready_to_send(golden: pd.DataFrame) -> pd.DataFrame:
 def build_accounts(ready: pd.DataFrame) -> dict[str, dict]:
     """Operator ID -> the account fields to send."""
     operators = ready.drop_duplicates("operator_id")
-    return {row.operator_id: {"Name": row.operator} for row in operators.itertuples()}
+    return {
+        row.operator_id: {"Name": row.operator, **SOURCE}
+        for row in operators.itertuples()
+    }
 
 
 def build_assets(ready: pd.DataFrame) -> dict[str, dict]:
@@ -62,6 +67,7 @@ def build_assets(ready: pd.DataFrame) -> dict[str, dict]:
                 f"Capacity: {row.capacity_status}. Start year: {row.start_year_status}."
                 f" Public data, EIA-860 {EIA860_YEAR} and EPA."
             ),
+            **SOURCE,
         }
         for row in ready.itertuples()
     }

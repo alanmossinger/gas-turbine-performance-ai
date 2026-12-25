@@ -154,9 +154,12 @@ def test_salesforce_refuses_a_record_added_by_someone_else_meanwhile(
 
 def test_each_asset_carries_its_values_and_its_operator(crm, fake):
     load_to_crm(crm, GOLDEN)
-    assert fake.records["Account"] == {"10": {"Name": "Operator A"}}
+    source = "Public data"  # without it, Salesforce refuses the asset
+    account = {"Name": "Operator A", "Record_Source__c": source}
+    assert fake.records["Account"] == {"10": account}
     asset = fake.records["Asset"]["1-ST/1"]
     assert asset["Account"] == {"EIA_Operator_ID__c": "10"}
+    assert asset["Record_Source__c"] == source
     assert (asset["Capacity_MW__c"], asset["Start_Year__c"]) == (50, 2002)
     assert "Capacity: EIA value kept. Start year: both right." in asset["Description"]
 
@@ -181,7 +184,7 @@ def test_one_bad_record_does_not_stop_the_others(crm, fake, monkeypatch):
 def test_a_wrong_setup_stops_before_anything_is_sent(crm, fake):
     fake.fields["Asset"].pop()
     fake.fields["Account"][0]["unique"] = False
-    message = "must be External ID.*Start_Year__c not found"
+    message = "must be External ID.*Record_Source__c not found"
     with pytest.raises(RuntimeError, match=message):
         load_to_crm(crm, GOLDEN)
     assert fake.records == {"Account": {}, "Asset": {}}

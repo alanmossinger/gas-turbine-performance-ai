@@ -14,6 +14,7 @@ from simple_salesforce import Salesforce
 from gtperf.config import INTERIM_DIR, REPORTS_DIR
 from gtperf.integration.crm import (
     KEYS,
+    SOURCE,
     build_accounts,
     build_assets,
     check_setup,
@@ -22,8 +23,8 @@ from gtperf.integration.crm import (
 )
 
 FIELDS = {
-    "Account": ["Name"],
-    "Asset": ["Name", "Capacity_MW__c", "Start_Year__c", "Description"],
+    "Account": ["Name", *SOURCE],
+    "Asset": ["Name", "Capacity_MW__c", "Start_Year__c", "Description", *SOURCE],
 }
 RESULT_PATH = REPORTS_DIR / "crm_check.csv"
 OPERATOR = f"Account.{KEYS['Account']}"  # the operator an asset is linked to

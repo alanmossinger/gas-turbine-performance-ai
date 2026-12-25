@@ -19,6 +19,7 @@ from gtperf.config import INTERIM_DIR
 from gtperf.integration.crm import (
     CUSTOM_FIELDS,
     KEYS,
+    SOURCE,
     add_missing,
     ready_to_send,
     start_crm,
@@ -29,7 +30,6 @@ from gtperf.master_data import (
     unit_generator_links,
 )
 
-PUBLIC = "Public data"
 REFERENCE = "System_Reference__c"
 
 
@@ -84,7 +84,7 @@ def mark_public(crm: Salesforce) -> pd.DataFrame:
     for name in CUSTOM_FIELDS:
         for row in unmarked(crm, name).itertuples():
             try:
-                getattr(crm, name).update(row.record_id, {"Record_Source__c": PUBLIC})
+                getattr(crm, name).update(row.record_id, SOURCE)
                 result, reason = "marked", ""
             except SalesforceMalformedRequest as error:
                 result, reason = "failed", str(error.content)

@@ -9,7 +9,7 @@ only when Alan confirms it.
 | 1 | Records held back when a value is missing | The fixes, their tests and the report | Approved stage 0 and the start of stage 1 | |
 | 1 | Do planned gas turbines start on time? | The download, the tables, the report and the tests | Chose to use all 72 monthly files | |
 | 2 | Salesforce as the master | The design, the add-only load, the setup files and the tests | Approved stage 1 and the design of stage 2 | |
-| 2 | Enterprise ID fields | Created the three fields from files, at Alan's request | Asked for it; to do: show the fields and check the numbers | |
+| 2 | Enterprise ID fields | Created the three fields from files, at Alan's request | Asked for it; approved the access to see them and the marking of 151 records | |
 | 0 | Salesforce basics | Step-by-step instructions | Find one imported asset and explain its IDs | |
 
 ## Stage 0 task: read one record in Salesforce
