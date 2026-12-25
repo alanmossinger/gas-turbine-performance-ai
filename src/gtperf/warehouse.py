@@ -8,29 +8,17 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
-from gtperf.config import (
-    FACILITIES,
-    INTERIM_DIR,
-    PROCESSED_DIR,
-    PROJECT_ROOT,
-    RAW_DIR,
-    YEARS,
-)
+from gtperf.config import INTERIM_DIR, PROCESSED_DIR, PROJECT_ROOT
 
 SQL_DIR = PROJECT_ROOT / "sql"
 WAREHOUSE_PATH = PROCESSED_DIR / "warehouse.duckdb"
 
 
 def load_warehouse_sources() -> dict[str, pd.DataFrame]:
-    """Read the unit registry and the hourly data of every project plant."""
-    hourly = [
-        pd.read_parquet(RAW_DIR / f"epa/hourly/{facility_id}_{year}.parquet")
-        for facility_id in FACILITIES
-        for year in YEARS
-    ]
+    """Read the unit registry and the checked hourly table (see readiness.py)."""
     return {
-        "unit_registry": pd.read_parquet(INTERIM_DIR / "unit_registry.parquet"),
-        "epa_hourly": pd.concat(hourly, ignore_index=True),
+        name: pd.read_parquet(INTERIM_DIR / f"{name}.parquet")
+        for name in ("unit_registry", "unit_hours")
     }
 
 
@@ -44,8 +32,8 @@ def build_warehouse(
         database.execute(file.read_text(encoding="utf-8"))
     count = "SELECT COUNT(*) FROM fact_unit_hour"
     loaded = database.execute(count).fetchall()[0][0]
-    if loaded != len(sources["epa_hourly"]):
-        raise ValueError(f"{loaded} of {len(sources['epa_hourly'])} hours were loaded.")
+    if loaded != len(sources["unit_hours"]):
+        raise ValueError(f"{loaded} of {len(sources['unit_hours'])} hours were loaded.")
 
 
 def save_warehouse(sources: dict[str, pd.DataFrame]) -> Path:

@@ -4,6 +4,7 @@ import duckdb
 import pandas as pd
 import pytest
 
+from gtperf.readiness import clean_hours
 from gtperf.warehouse import SQL_DIR, WAREHOUSE_PATH, build_warehouse, run_query
 
 
@@ -47,7 +48,7 @@ def make_sources() -> dict[str, pd.DataFrame]:
         heatInputMeasureFlg="Measured",
         noxRateMeasureFlg="Measured",
     )
-    return {"unit_registry": registry, "epa_hourly": hourly}
+    return {"unit_registry": registry, "unit_hours": clean_hours(hourly)}
 
 
 @pytest.fixture
@@ -77,8 +78,8 @@ def test_an_hour_of_an_unknown_unit_stops_the_build(database):
 
 def test_a_repeated_hour_stops_the_build(database):
     sources = make_sources()
-    hourly = sources["epa_hourly"]
-    sources["epa_hourly"] = pd.concat([hourly, hourly.head(1)])
+    hourly = sources["unit_hours"]
+    sources["unit_hours"] = pd.concat([hourly, hourly.head(1)])
     with pytest.raises(duckdb.ConstraintException):
         build_warehouse(sources, database)
 
@@ -88,6 +89,18 @@ def test_a_part_hour_counts_only_the_energy_it_produced(database):
     result = run_query("02_aggregate_heat_rate_by_year", database).iloc[0]
     assert result["running_hours"] == 2
     assert result["energy_mwh"] == 200  # 100 MW for 2 hours, not for 3
+    assert result["heat_rate_btu_per_kwh"] == 10_000
+
+
+def test_a_meter_fault_changes_the_energy_but_not_the_heat_rate(database):
+    sources = make_sources()
+    hours = sources["unit_hours"]
+    faulty = (hours["epa_unit_id"] == "GT1") & (hours["hour"] == 6)
+    hours.loc[faulty, "heat_input_mmbtu"] = 600.0
+    hours.loc[faulty, "issue"] = "fuel meter fault"
+    build_warehouse(sources, database)
+    result = run_query("02_aggregate_heat_rate_by_year", database).iloc[0]
+    assert result["energy_mwh"] == 200
     assert result["heat_rate_btu_per_kwh"] == 10_000
 
 
@@ -102,7 +115,7 @@ def test_the_data_check_finds_a_missing_hour(database):
     build_warehouse(sources, database)
     assert run_query("05_check_data", database)["found"].sum() == 0
     with duckdb.connect() as other:
-        sources["epa_hourly"] = sources["epa_hourly"].iloc[1:]
+        sources["unit_hours"] = sources["unit_hours"].iloc[1:]
         build_warehouse(sources, other)
         found = run_query("05_check_data", other).set_index("problem")["found"]
     assert found["days without 24 hours"] == 1

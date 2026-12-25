@@ -74,8 +74,8 @@ File: `data/interim/golden_record.parquet`. Built by `src/gtperf/golden_record.p
 
 ## Hourly operation
 
-Files: `data/raw/epa/hourly/`, one per plant and year. The standard names apply from the
-warehouse tables on; the raw files keep EPA's names.
+Files: `data/raw/epa/hourly/`, one per plant and year, with EPA's names. The checked table with the
+standard names is `data/interim/unit_hours.parquet`, built by `src/gtperf/readiness.py`.
 
 | Column | Unit | Meaning | EPA column |
 |---|---|---|---|
@@ -97,6 +97,23 @@ Calculated from these:
 |---|---|---|
 | `gross_energy_mwh` | MWh | `gross_load_mw` x `operating_time_h` |
 | `heat_rate_btu_per_kwh` | Btu/kWh | `heat_input_mmbtu` x 1,000 / `gross_energy_mwh` |
+
+Added by the readiness checks:
+
+| Column | Meaning |
+|---|---|
+| `state` | `off`, `starting`, `steady` or `shutting down`. Steady means this hour and the hours on both sides ran in full |
+| `issue` | Why a running hour cannot be used to judge efficiency. Empty when there is no problem |
+| `fit_for_model` | True for a steady hour with no issue |
+
+| Issue | Rule |
+|---|---|
+| `fuel meter fault` | The day is listed in `METER_FAULTS` in `config.py`. EPA marked these readings `Measured`, but the heat rate was 8 to 38% below normal for the load (March to May 2022) |
+| `impossible heat rate` | Below 8,500 Btu/kWh |
+| `fuel not measured` | EPA filled in the fuel reading, for all or part of the hour |
+| `burning oil` | CO2 per unit of fuel is above 0.062 short tons/mmBtu. Natural gas is 0.059 and diesel oil 0.081 |
+
+An hour with two problems shows the first one in this order. No hour is deleted.
 
 **Never divide heat input by load directly.** Load is an average while running, and heat input
 is a total. They only match in full hours. For hours when a Greenland unit ran 18 minutes or

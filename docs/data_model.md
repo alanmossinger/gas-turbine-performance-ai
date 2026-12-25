@@ -46,6 +46,9 @@ erDiagram
         double gross_energy_mwh
         double heat_input_mmbtu
         double nox_lb
+        varchar state
+        varchar issue
+        boolean fit_for_model
     }
 ```
 
@@ -62,7 +65,9 @@ belongs in a different table.
 
 - **No duplicates.** An hour that appears twice for a unit stops the build.
 - **No orphans.** An hour whose unit is not in the registry stops the build.
-- **No lost rows.** The build fails if the table has fewer rows than the source files.
+- **No lost rows.** The build fails if the table has fewer rows than the checked hourly table.
+- **Problem hours are marked, not deleted.** `issue` says what is wrong with an hour, and
+  `fit_for_model` marks the hours that can be used to judge efficiency.
 - **Heat rate is not stored.** It is a ratio, and ratios cannot be added or averaged safely.
   The table keeps fuel and energy, and each query divides the totals.
 

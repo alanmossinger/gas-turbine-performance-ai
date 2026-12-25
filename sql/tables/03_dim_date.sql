@@ -14,4 +14,4 @@ SELECT
     EXTRACT(QUARTER FROM day),
     EXTRACT(MONTH FROM day),
     EXTRACT(DOW FROM day) IN (0, 6)  -- 0 is Sunday, 6 is Saturday
-FROM (SELECT DISTINCT CAST(date AS DATE) AS day FROM epa_hourly) AS days;
+FROM (SELECT DISTINCT CAST(date AS DATE) AS day FROM unit_hours) AS days;

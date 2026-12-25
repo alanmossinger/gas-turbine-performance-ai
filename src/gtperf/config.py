@@ -34,3 +34,14 @@ MIN_START_YEAR_GAP = 2  # years
 
 # Rule that explains a conflict. Chosen while labelling the Florida cases.
 MVA_TOLERANCE = 0.005  # EPA value x power factor against the EIA nameplate
+
+# Data readiness: when an hour of operation cannot be used to judge efficiency.
+MIN_HEAT_RATE = 8500  # Btu/kWh; below this a simple cycle unit is not believable
+MAX_GAS_CO2 = 0.062  # short tons per mmBtu; natural gas is 0.059, diesel oil 0.081
+# Days when the fuel reading was wrong but EPA marked it "Measured": plant, unit, first
+# day, last day. Found by comparing each day with the unit's normal heat rate at the
+# same load. Unit 1 read 37% low; unit 2 read 8 to 12% low, then 38% low.
+METER_FAULTS = [
+    (56799, "1", "2022-03-25", "2022-04-15"),
+    (56799, "2", "2022-04-13", "2022-05-02"),
+]

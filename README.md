@@ -121,7 +121,8 @@ To rebuild the results, copy `.env.example` to `.env` and add a free
 | 6. Review the answers | `streamlit run src/gtperf/review_page.py` |
 | 7. Preview the CRM load; add `load` to send it | `python -m gtperf.integration.crm` |
 | 8. Build the unit registry | `python -m gtperf.master_data` |
-| 9. Build the SQL database and run its queries | `python -m gtperf.warehouse` |
+| 9. Check and label every hour of operation | `python -m gtperf.readiness` |
+| 10. Build the SQL database and run its queries | `python -m gtperf.warehouse` |
 
 Step 7 needs a free Salesforce org. [The setup guide](docs/crm_setup.md) explains how. The
 decision log is not in the repo, so a fresh copy starts with every conflict open.

@@ -14,22 +14,27 @@ CREATE TABLE fact_unit_hour (
     nox_rate_lb_per_mmbtu DOUBLE,
     heat_input_flag       VARCHAR,
     nox_rate_flag         VARCHAR,
+    state                 VARCHAR NOT NULL,
+    issue                 VARCHAR NOT NULL,
+    fit_for_model         BOOLEAN NOT NULL,
     PRIMARY KEY (unit_key, date, hour)
 );
 
 INSERT INTO fact_unit_hour
 SELECT
-    CAST("facilityId" AS VARCHAR) || '-' || "unitId",
-    CAST("date" AS DATE),
-    "hour",
-    "opTime",
-    "grossLoad",
-    -- Load is an average while running, so energy needs the part of the hour it ran.
-    CASE WHEN "opTime" = 0 THEN 0 ELSE "grossLoad" * "opTime" END,
-    "heatInput",
-    "co2Mass",
-    "noxMass",
-    "noxRate",
-    "heatInputMeasureFlg",
-    "noxRateMeasureFlg"
-FROM epa_hourly;
+    CAST(epa_plant_id AS VARCHAR) || '-' || epa_unit_id,
+    CAST(date AS DATE),
+    hour,
+    operating_time_h,
+    gross_load_mw,
+    gross_energy_mwh,
+    heat_input_mmbtu,
+    co2_short_tons,
+    nox_lb,
+    nox_rate_lb_per_mmbtu,
+    heat_input_flag,
+    nox_rate_flag,
+    state,
+    issue,
+    fit_for_model
+FROM unit_hours;
