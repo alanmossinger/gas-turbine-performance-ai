@@ -84,8 +84,9 @@ def load_open_labels(split: str) -> pd.DataFrame:
 
 def compare_agent(labels: pd.DataFrame, queue: pd.DataFrame) -> pd.DataFrame:
     """Each label next to the agent's latest answer, and what that answer counts as."""
-    latest = queue.loc[queue["status"] != "replaced", ["case_id", "field", "answer"]]
-    both = labels.merge(latest, on=["case_id", "field"], how="left")
+    key = ["case_id", "field"]
+    latest = queue[queue["status"] != "replaced"].drop_duplicates(key, keep="last")
+    both = labels.merge(latest[[*key, "answer"]], on=key, how="left")
     truth, answer = both["draft_with_documents"], both["answer"]
     solvable, undecided = truth != "D", answer == "D"
     both["outcome"] = "wrong"

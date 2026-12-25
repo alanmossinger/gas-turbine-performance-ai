@@ -1,6 +1,7 @@
 """Run the agent on labelled cases and score it.
 
 python -m gtperf.agent.evaluate practice
+Add --again to repeat the practice cases. An answered test case never runs twice.
 """
 
 import sys
@@ -16,6 +17,12 @@ from gtperf.scoring import compare_agent, load_open_labels
 RUNS_PATH = INTERIM_DIR / "agent" / "runs.parquet"
 WORKERS = 4  # cases investigated at the same time
 MAX_TOTAL_USD = 1.20  # no new case starts above this
+
+
+def cases_to_run(compared: pd.DataFrame, again: bool) -> list[str]:
+    """The cases with no answer yet, or every case when repeating."""
+    wanted = again | (compared["outcome"] == "no answer")
+    return compared.loc[wanted, "case_id"].unique().tolist()
 
 
 def save_runs(runs: list[dict]) -> None:
@@ -41,13 +48,12 @@ def run_cases(case_ids: list[str], client: object) -> list[dict]:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] not in (["practice"], ["test"]):
-        sys.exit("Give one split: practice or test")
+    if sys.argv[1:] not in (["practice"], ["practice", "--again"], ["test"]):
+        sys.exit("Give practice, practice --again, or test")
     labels = load_open_labels(sys.argv[1])
-    compared = compare_agent(labels, load_queue())
-    todo = compared.loc[compared["outcome"] == "no answer", "case_id"].unique()
-    if len(todo):
-        runs = run_cases(list(todo), start_client())
+    todo = cases_to_run(compare_agent(labels, load_queue()), "--again" in sys.argv)
+    if todo:
+        runs = run_cases(todo, start_client())
         save_runs(runs)
         print(pd.DataFrame(runs).drop(columns="answers").to_string(index=False))
     compared = compare_agent(labels, load_queue())

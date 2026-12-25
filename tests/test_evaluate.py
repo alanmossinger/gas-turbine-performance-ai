@@ -3,7 +3,7 @@
 import pandas as pd
 
 from gtperf.agent import evaluate
-from gtperf.agent.evaluate import run_cases, save_runs
+from gtperf.agent.evaluate import cases_to_run, run_cases, save_runs
 
 
 def fake_investigate(cost: float):
@@ -29,3 +29,10 @@ def test_a_second_session_keeps_the_first_runs(monkeypatch, tmp_path):
     save_runs([{"run_id": "b", "cost_usd": 0.2, "answers": {}}])
     table = pd.read_parquet(evaluate.RUNS_PATH)
     assert table["run_id"].tolist() == ["a", "b"]
+
+
+def test_answered_cases_run_again_only_when_asked():
+    rows = [("1-1", "solved"), ("1-2", "no answer"), ("1-2", "no answer")]
+    compared = pd.DataFrame(rows, columns=["case_id", "outcome"])
+    assert cases_to_run(compared, again=False) == ["1-2"]
+    assert cases_to_run(compared, again=True) == ["1-1", "1-2"]

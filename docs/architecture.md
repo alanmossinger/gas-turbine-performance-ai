@@ -33,6 +33,65 @@ flowchart LR
     REG --> API[Prediction API] --> AG[AI agent]
 ```
 
+## Level 3: Components of the master data agent (Stage 3B)
+
+How a conflict between EPA and EIA becomes an approved value. Blue is ordinary code, orange
+is the AI, green is a person. Counts are from 24 December 2026.
+
+```mermaid
+flowchart TB
+    SRC["EPA and EIA records<br/>206 Florida generators"]
+    CMP["<b>Compare</b><br/>capacity and start year"]
+    RULES["<b>Rules</b><br/>89 fields in conflict"]
+    AGENT["<b>Agent</b><br/>investigates and proposes"]
+    TOOLS["<b>Read-only tools</b><br/>EPA and EIA values<br/>7 owner site plans"]
+    QUEUE[("<b>Review queue</b><br/>answer, reason, evidence")]
+    PERSON(["<b>Person</b><br/>approves or rejects"])
+    LOG[("<b>Decision log</b><br/>who, when, why")]
+    GOLD[("<b>Golden record</b><br/>one row per generator")]
+    CRM["<b>CRM</b><br/>operators and generators"]
+
+    SRC --> CMP
+    CMP -->|"122 generators agree"| GOLD
+    CMP -->|"84 generators disagree"| RULES
+    RULES -->|"known pattern:<br/>16 fields"| QUEUE
+    RULES -->|"no pattern:<br/>73 fields"| AGENT
+    AGENT <-->|"every call logged"| TOOLS
+    AGENT -->|"numbers and quotes<br/>checked by code"| QUEUE
+    QUEUE --> PERSON
+    PERSON --> LOG
+    LOG -->|"approved only"| GOLD
+    GOLD -.->|"no open conflict,<br/>matched on external ID"| CRM
+
+    classDef code fill:#dbeafe,stroke:#1d4ed8,color:#111827
+    classDef ai fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef person fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef store fill:#f3f4f6,stroke:#4b5563,color:#111827
+    class CMP,RULES,TOOLS code
+    class AGENT ai
+    class PERSON person
+    class SRC,QUEUE,LOG,GOLD,CRM store
+```
+
+1. **Rules go first.** They are free and always give the same answer.
+2. **The agent only proposes.** It has no tool that approves an answer or changes a record.
+3. **One gate.** Answers from rules and agent wait in the same queue for the same person.
+4. **Only settled records leave.** Until a person approves an answer, a disputed generator
+   keeps its EIA value in the golden record, marked "in conflict", and is not sent to the CRM.
+
+"Agree" means the capacities are within 5% and the start years less than 2 years apart.
+
+The dotted line has run against a free Salesforce practice org. The first load created 15
+operators and 122 generators. The second updated the same 137 records and created none. The
+84 disputed generators were not sent. Decision 0004 explains who decides what.
+
+| Box | Code |
+|---|---|
+| Compare, rules | `conflicts.py`, `resolving.py`, `rule_proposals.py` |
+| Agent, tools, queue | `agent/reconcile.py`, `agent/conflict_tools.py`, `agent/review_queue.py` |
+| Review page, decision log | `review_page.py`, `decisions.py` |
+| Golden record, CRM load | `golden_record.py`, `integration/crm.py` |
+
 ## Reference architecture: master data in the CRM
 
 **Status: a design, not something this project has built.** It shows how a gas turbine
@@ -141,11 +200,14 @@ depends on what the company already owns.
 |---|---|
 | Matching records from several sources | `src/gtperf/master_data.py` joins EPA and EIA records for the same turbine |
 | History and transactions | The raw, interim and processed zones (Level 2) |
-| CRM, ERP and write-back | Planned: a free CRM developer org and a local mock ERP table |
+| Master data rules and data owner | Level 3 above: rules, a review queue and a person who approves |
+| CRM | `src/gtperf/integration/crm.py` loads a free Salesforce practice org. See `crm_setup.md` |
+| ERP and write-back | Planned: a local mock ERP table |
 
 The registry in this repo uses the **consolidation** style: it combines the sources for
-analysis and sends nothing back. The design above goes further, because approved records are
-sent back to the source systems.
+analysis and sends nothing back to EPA or EIA. The golden record can be loaded into a CRM, in
+one direction only. The design above goes further, because approved records are sent back to
+the source systems.
 
 
 # Decision record 0001
@@ -161,3 +223,5 @@ The usual format is an ADR (architecture decision record): a short file with a n
 - 2026-12-21: Reference architecture for master data in a CRM added. Design only; the CRM and ERP parts are planned, not built.
 - 2026-12-21: IDs added to the reference architecture: one enterprise ID per customer, site, turbine and project, with a cross-reference table to each system's own ID.
 - 2026-12-22: Opportunity (`OPP-001`) added to the cross-reference table, and opportunity and project added to the CRM box in the diagram.
+- 2026-12-24: Level 3 added for the master data agent: rules, agent, review queue, person, golden record and CRM load. See decision 0004.
+- 2026-12-24: CRM load run twice against a free Salesforce practice org: 137 records created, then updated, no duplicates.

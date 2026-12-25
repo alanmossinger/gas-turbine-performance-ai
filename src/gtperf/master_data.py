@@ -84,6 +84,7 @@ def add_link_type(links: pd.DataFrame) -> pd.DataFrame:
 EIA_COLUMNS = {
     "Plant Code": "eia_plant_id",
     "Generator ID": "eia_generator_id",
+    "Utility ID": "operator_id",
     "Utility Name": "operator",
     "Prime Mover": "prime_mover",
     "Unit Code": "eia_block",  # generators in one combined cycle share this code
@@ -104,6 +105,7 @@ def eia_generators(eia: pd.DataFrame) -> pd.DataFrame:
     dates = ["eia_operating_year", "eia_operating_month"]
     numeric = [*capacity, "power_factor", *dates]
     generators[numeric] = generators[numeric].apply(pd.to_numeric, errors="coerce")
+    generators["operator"] = generators["operator"].astype("str").str.strip()
     return generators.astype({"eia_plant_id": "int64", **dict.fromkeys(dates, "Int64")})
 
 

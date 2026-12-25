@@ -60,3 +60,9 @@ def test_generator_ids_keep_their_leading_zeros():
     registry = md.build_registry(sources)
     assert registry.loc[0, "eia_generator_id"] == "004"
     assert registry.loc[0, "operator"] == "Test Utility"
+
+
+def test_spaces_around_operator_names_are_removed():
+    sources = make_sources(["GT1"])
+    sources["eia"]["Utility Name"] = "Test Utility "
+    assert md.build_registry(sources).loc[0, "operator"] == "Test Utility"
