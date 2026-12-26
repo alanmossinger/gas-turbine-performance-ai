@@ -129,7 +129,8 @@ script can get its own user with this permission set:
 | Opportunity, Installation Project | Yes | No | No | No |
 
 After that, a script that tries to overwrite a master value is refused by Salesforce, not only by the
-code. Stage 4 adds the few project fields that other systems may update.
+code. Other systems will not change a project either. They report what it needs, and
+Salesforce decides. See [the late part workflow](late_part_workflow.md).
 
 The person who corrects records gets a second permission set, Master Data Steward. Without it, not even an
 administrator sees the new fields, because fields created from files start hidden. Alan's user has

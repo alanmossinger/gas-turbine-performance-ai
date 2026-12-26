@@ -9,6 +9,7 @@ The org is a free Salesforce Developer Edition, standing in for a company's CRM.
 
 import os
 import sys
+from functools import partial
 
 import pandas as pd
 from dotenv import load_dotenv
@@ -34,6 +35,7 @@ CUSTOM_FIELDS = {
 # Only these are sent, so a new or unknown status is always held back.
 SETTLED = ["no conflict", STATUS["A"], STATUS["B"], STATUS["C"]]
 IDENTITY = ["generator_key", "plant_name", "operator_id", "operator"]
+TIMEOUT = 60  # seconds for one answer
 SETTINGS = ["SALESFORCE_DOMAIN", "SALESFORCE_KEY", "SALESFORCE_SECRET"]
 
 
@@ -81,7 +83,10 @@ def start_crm() -> Salesforce:
         raise RuntimeError(f"Add to the .env file: {', '.join(missing)}")
     domain, key, secret = (os.environ[name].strip() for name in SETTINGS)
     domain = domain.removeprefix("https://").strip("/").removesuffix(".salesforce.com")
-    return Salesforce(domain=domain, consumer_key=key, consumer_secret=secret)
+    crm = Salesforce(domain=domain, consumer_key=key, consumer_secret=secret)
+    # Without a limit, a call that gets no answer would wait forever.
+    crm.session.request = partial(crm.session.request, timeout=TIMEOUT)
+    return crm
 
 
 def check_setup(crm: Salesforce) -> None:
@@ -132,20 +137,28 @@ def load_to_crm(crm: Salesforce, golden: pd.DataFrame) -> pd.DataFrame:
     return pd.concat([accounts, assets], ignore_index=True)
 
 
-if __name__ == "__main__":
+def main(words: list[str]) -> None:
+    """Show what is ready, or load it. A failed record fails the command."""
     golden = update_golden_record()
     ready = ready_to_send(golden)
     accounts, assets = build_accounts(ready), build_assets(ready)
     print(f"ready: {len(accounts)} accounts, {len(assets)} assets")
     print(f"held back: {len(golden) - len(ready)} generators")
-    if sys.argv[1:] == ["load"]:
+    if words == ["load"]:
         crm = start_crm()
         results = load_to_crm(crm, golden)
         print(results.groupby(["object", "result"]).size().to_string())
-        for row in results[results["result"] == "failed"].itertuples():
+        failed = results[results["result"] == "failed"]
+        for row in failed.itertuples():
             print(f"failed: {row.object} {row.key}: {row.reason}")
         for name in CUSTOM_FIELDS:
             print(f"{name} records now in the CRM: {len(keys_in_crm(crm, name))}")
+        if len(failed):
+            sys.exit(f"{len(failed)} records failed")
     else:
         print("example:", next(iter(assets.items())))
         print("Nothing was sent. Add the word load to send the records.")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

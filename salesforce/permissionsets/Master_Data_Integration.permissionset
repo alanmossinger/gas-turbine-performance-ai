@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
-    <description>For the integration user. It can read master records and add new ones, but not change or delete them.</description>
+    <description>For the integration user. It can read master records and add new ones, but not change or delete them. It can change only what a project needs.</description>
     <fieldPermissions>
         <editable>true</editable>
         <field>Account.EIA_Operator_ID__c</field>
@@ -91,9 +91,23 @@
         <field>System_Reference__c.Valid_To__c</field>
         <readable>true</readable>
     </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Project_Requirement__c.Description__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
     <hasActivationRequired>false</hasActivationRequired>
     <label>Master Data Integration</label>
     <license>SalesforceAPIIntegrationPsl</license>
+    <objectPermissions>
+        <allowCreate>true</allowCreate>
+        <allowDelete>false</allowDelete>
+        <allowEdit>true</allowEdit>
+        <allowRead>true</allowRead>
+        <modifyAllRecords>false</modifyAllRecords>
+        <object>Project_Requirement__c</object>
+        <viewAllRecords>false</viewAllRecords>
+    </objectPermissions>
     <objectPermissions>
         <allowCreate>true</allowCreate>
         <allowDelete>false</allowDelete>

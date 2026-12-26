@@ -5,6 +5,7 @@ Salesforce is the master, so a different value is a proposal for a person to dec
 Nothing changes it automatically. The counts are saved in reports/crm_check.csv.
 """
 
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -102,7 +103,8 @@ def save_result(results: dict[str, dict]) -> Path:
     return RESULT_PATH
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """Compare everything. The command itself fails when something differs."""
     golden = pd.read_parquet(INTERIM_DIR / "golden_record.parquet")
     crm = read_only(start_crm())
     check_setup(crm)
@@ -116,3 +118,11 @@ if __name__ == "__main__":
             print("For a person to decide; Salesforce keeps its value until then:")
             print(proposals(expected, found).to_string(index=False))
     print(f"saved {save_result(results)}")
+    kinds = ["missing", "extra", "repeated", "different values"]
+    differences = sum(result[kind] for result in results.values() for kind in kinds)
+    if differences:
+        sys.exit(f"{differences} differences for a person to look at")
+
+
+if __name__ == "__main__":
+    main()

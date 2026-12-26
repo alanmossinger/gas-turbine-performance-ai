@@ -34,8 +34,10 @@ does not create a task. The approval of a change also still happens outside Sale
 | Matching of made-up customers | `synthetic.py`, `matching.py` | Works on 43 records |
 | Hourly checks, contract and report | `readiness.py`, `contracts.py`, `readiness_report.py` | Works for two units |
 | SQL database | `warehouse.py`, `sql/` | Works for two units |
-| ERP, project, calendar and finance systems | | Not built |
-| Salesforce Flow, reports and dashboard | | Not built |
+| Simulated ERP and its messages | `simulators/erp.py`, `integration/requirements_sync.py` | Tested against a stand-in; not connected to the org yet |
+| Project, calendar and finance systems | | Not built |
+| Salesforce Flows for readiness and its task | `salesforce/flows/` | Saved and switched on; no live case yet |
+| Salesforce reports and dashboard | | Not built |
 | Prediction, planning, project agents | | Not built |
 
 ## Known problems
@@ -54,3 +56,4 @@ does not create a task. The approval of a change also still happens outside Sale
 | 10 | *Fixed on 25 December 2026.* The list of raw file checksums was rebuilt from the files each time | None: the 28 files still match | Done in stage 1 |
 | 11 | 15 of Florida's 187 turbine units have no EIA partner, most of them built since 2018 | The golden record leaves out the newest large plants. They are now listed in `unmatched.parquet` | A reviewed link for each unit, stage 3 |
 | 12 | *Fixed on 25 December 2026.* The load overwrote corrections made in Salesforce | None: no value differed when it was checked | Done in stage 2 |
+| 13 | *Fixed on 25 December 2026.* The Salesforce commands ended as a success even when a check, a load or a setup test had failed. Found in a review | Past results are not affected: they were read line by line and all passed | Done in stage 2 |

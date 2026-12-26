@@ -103,22 +103,26 @@ def save_list(table: pd.DataFrame, step: str) -> Path:
 
 
 def report(table: pd.DataFrame) -> None:
-    """Print the counts and every failure."""
+    """Print the counts and every failure. A failure also fails the command."""
     print(table.groupby(["object", "result"]).size().to_string())
-    for row in table[table["result"] == "failed"].itertuples():
+    failed = table[table["result"] == "failed"]
+    for row in failed.itertuples():
         print(f"failed: {row.object} {row.key}: {row.reason}")
+    if len(failed):
+        sys.exit(f"{len(failed)} records failed")
 
 
-if __name__ == "__main__":
+def main(words: list[str]) -> None:
+    """Show the plan, or carry out one of the two steps."""
     golden = pd.read_parquet(INTERIM_DIR / "golden_record.parquet")
     ready = ready_to_send(golden)
     crosswalk = load_registry_sources()["crosswalk"]
     references = build_references(ready, unit_generator_links(crosswalk))
-    if sys.argv[1:] == ["mark"]:
+    if words == ["mark"]:
         result = mark_public(start_crm())
         print(f"saved {save_list(result, 'mark')}")
         report(result)
-    elif sys.argv[1:] == ["references"]:
+    elif words == ["references"]:
         result = add_missing(start_crm(), REFERENCE, references)
         added = result[result["result"] == "created"]
         print(f"saved {save_list(added, 'references')}")
@@ -132,3 +136,7 @@ if __name__ == "__main__":
         print(counts.to_string())
         print("example:", next(iter(references.items())))
         print("Nothing was sent.")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

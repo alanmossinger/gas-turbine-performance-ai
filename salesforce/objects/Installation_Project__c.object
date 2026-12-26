@@ -2,6 +2,8 @@
 <CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
     <deploymentStatus>Deployed</deploymentStatus>
     <description>An invented turbine installation. Milestones and costs stay in their own systems.</description>
+    <enableActivities>true</enableActivities>
+    <enableReports>true</enableReports>
     <fields>
         <fullName>Enterprise_ID__c</fullName>
         <externalId>true</externalId>
@@ -79,6 +81,37 @@
                 </value>
             </valueSetDefinition>
         </valueSet>
+    </fields>
+    <fields>
+        <fullName>Confirmed_Ready__c</fullName>
+        <defaultValue>false</defaultValue>
+        <label>Confirmed Ready</label>
+        <inlineHelpText>A person confirms that the installation can start. It is cleared when something becomes late.</inlineHelpText>
+        <type>Checkbox</type>
+    </fields>
+    <fields>
+        <fullName>Days_Late__c</fullName>
+        <formula>IF(Latest_Arrival__c &gt; Target_Date__c, Latest_Arrival__c - Target_Date__c, 0)</formula>
+        <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+        <label>Days Late</label>
+        <inlineHelpText>How many days after the target date the last open requirement arrives.</inlineHelpText>
+        <precision>18</precision>
+        <scale>0</scale>
+        <type>Number</type>
+    </fields>
+    <fields>
+        <fullName>Latest_Arrival__c</fullName>
+        <label>Latest Arrival</label>
+        <inlineHelpText>The latest expected date of all open requirements.</inlineHelpText>
+        <summarizedField>Project_Requirement__c.Expected_Date__c</summarizedField>
+        <summaryFilterItems>
+            <field>Project_Requirement__c.Status__c</field>
+            <operation>equals</operation>
+            <value>Open</value>
+        </summaryFilterItems>
+        <summaryForeignKey>Project_Requirement__c.Installation_Project__c</summaryForeignKey>
+        <summaryOperation>max</summaryOperation>
+        <type>Summary</type>
     </fields>
     <label>Installation Project</label>
     <nameField>

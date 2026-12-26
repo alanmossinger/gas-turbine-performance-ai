@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>59.0</apiVersion>
+    <assignments>
+        <name>Set_At_Risk</name>
+        <label>Set At risk</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>$Record.Readiness__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>At risk</stringValue>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>$Record.Confirmed_Ready__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </assignmentItems>
+    </assignments>
+    <assignments>
+        <name>Set_Blocked</name>
+        <label>Set Blocked</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>$Record.Readiness__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>Blocked</stringValue>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>$Record.Confirmed_Ready__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </assignmentItems>
+    </assignments>
+    <assignments>
+        <name>Set_Not_Assessed</name>
+        <label>Set Not assessed</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>$Record.Readiness__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>Not assessed</stringValue>
+            </value>
+        </assignmentItems>
+    </assignments>
+    <assignments>
+        <name>Set_Ready</name>
+        <label>Set Ready</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>$Record.Readiness__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>Ready</stringValue>
+            </value>
+        </assignmentItems>
+    </assignments>
+    <decisions>
+        <name>When_Does_The_Last_One_Arrive</name>
+        <label>When does the last one arrive?</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Set_Not_Assessed</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Not confirmed</defaultConnectorLabel>
+        <rules>
+            <name>After_The_Target_Date</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>$Record.Latest_Arrival__c</leftValueReference>
+                <operator>GreaterThan</operator>
+                <rightValue>
+                    <elementReference>$Record.Target_Date__c</elementReference>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Set_Blocked</targetReference>
+            </connector>
+            <label>After the target date</label>
+        </rules>
+        <rules>
+            <name>Shortly_Before</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>$Record.Latest_Arrival__c</leftValueReference>
+                <operator>GreaterThanOrEqualTo</operator>
+                <rightValue>
+                    <elementReference>At_Risk_From</elementReference>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Set_At_Risk</targetReference>
+            </connector>
+            <label>Shortly before</label>
+        </rules>
+        <rules>
+            <name>Confirmed</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>$Record.Confirmed_Ready__c</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Set_Ready</targetReference>
+            </connector>
+            <label>Confirmed by a person</label>
+        </rules>
+    </decisions>
+    <description>Decides the readiness of a project from its target date and the latest arrival. This is the only place with the rule and the 14 days.</description>
+    <environments>Default</environments>
+    <formulas>
+        <name>At_Risk_From</name>
+        <dataType>Date</dataType>
+        <expression>{!$Record.Target_Date__c} - 14</expression>
+    </formulas>
+    <interviewLabel>Set Readiness {!$Flow.CurrentDateTime}</interviewLabel>
+    <label>Set Readiness</label>
+    <processMetadataValues>
+        <name>BuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processMetadataValues>
+        <name>CanvasMode</name>
+        <value>
+            <stringValue>AUTO_LAYOUT_CANVAS</stringValue>
+        </value>
+    </processMetadataValues>
+    <processType>AutoLaunchedFlow</processType>
+    <start>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <connector>
+            <targetReference>When_Does_The_Last_One_Arrive</targetReference>
+        </connector>
+        <object>Installation_Project__c</object>
+        <recordTriggerType>CreateAndUpdate</recordTriggerType>
+        <triggerType>RecordBeforeSave</triggerType>
+    </start>
+    <status>Active</status>
+</Flow>

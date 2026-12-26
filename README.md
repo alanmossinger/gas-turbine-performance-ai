@@ -119,8 +119,10 @@ others are canceled. EIA does not say why a date moved.
 | Baseline: every number recomputed from the files | Done, with Salesforce read back |
 | Salesforce as the master system, with projects and enterprise IDs | Working in the practice org; a limited user for the script is still open |
 | Automatic checks, exact package versions and the published decision log | Done |
-| Simulated ERP, project, calendar and finance systems | Planned |
-| Salesforce Flow and dashboard for blocked installations | Planned |
+| Simulated ERP and its messages | Built and tested against a stand-in; not connected to Salesforce yet |
+| Simulated project, calendar and finance systems | Planned |
+| Salesforce Flows for blocked installations | Saved in the practice org; not proven with live cases yet |
+| Dashboard for blocked installations | Planned |
 | Prediction, planning and project agents | Planned |
 
 ## Limits
@@ -193,6 +195,7 @@ To make your own decisions, skip step 4 and use steps 5 to 7.
 - [Baseline](reports/stage_00_baseline.md) and [evidence ledger](reports/evidence_ledger.csv): every number and its source.
 - [Data foundation](reports/stage_01_data.md): how incomplete records are held back, and what is missing.
 - [Planned gas turbines](reports/planned_projects.md): how often they start on the first planned date.
+- [One late part, from the ERP to a task](docs/late_part_workflow.md): the next piece. The ERP side is built; the Salesforce side is saved. The live cases are still open.
 - [Salesforce as the master](docs/salesforce_master.md): the design, who owns each field, and the steps.
 - [Architecture](docs/architecture.md): diagrams from the whole system down to the agent.
 - [Decision records](docs/decisions): what was chosen, what was not, and why.

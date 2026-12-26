@@ -315,17 +315,18 @@ def save_rows(rows: list[dict]) -> pd.DataFrame:
     return table
 
 
-if __name__ == "__main__":
-    if sys.argv[1:] not in (["demo"], ["rules"], ["correction"], ["access"]):
+def main(words: list[str]) -> None:
+    """Run one check. The command itself fails when a check fails."""
+    if words not in (["demo"], ["rules"], ["correction"], ["access"]):
         sys.exit(__doc__)
     crm = start_crm()
     stop_in_production(crm)
-    if sys.argv[1] == "demo":
+    if words[0] == "demo":
         print(add_demo(crm))
         rows = []
-    elif sys.argv[1] == "rules":
+    elif words[0] == "rules":
         rows = check_rules(crm)
-    elif sys.argv[1] == "access":
+    elif words[0] == "access":
         rows = check_access(crm)
     else:
         golden = pd.read_parquet(INTERIM_DIR / "golden_record.parquet")
@@ -335,3 +336,10 @@ if __name__ == "__main__":
     for line in rows:
         mark = "passed" if line["passed"] else "FAILED"
         print(f"{mark} | {line['case']} | {line['result']}")
+    failed = sum(not line["passed"] for line in rows)
+    if failed:
+        sys.exit(f"{failed} of {len(rows)} checks failed")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

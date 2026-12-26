@@ -192,11 +192,24 @@ def test_a_wrong_setup_stops_before_anything_is_sent(crm, fake):
 
 def test_sign_in_needs_every_setting_and_accepts_a_full_address(monkeypatch):
     monkeypatch.setattr(module, "load_dotenv", lambda path: None)
-    monkeypatch.setattr(module, "Salesforce", lambda **settings: settings)
+    called, asked = {}, {}
+
+    class FakeSession:
+        def request(self, *args, **options):
+            asked.update(options)
+
+    class FakeClient:
+        def __init__(self, **settings):
+            called.update(settings)
+            self.session = FakeSession()
+
+    monkeypatch.setattr(module, "Salesforce", FakeClient)
     monkeypatch.setenv("SALESFORCE_DOMAIN", "https://my-org.develop.my.salesforce.com/")
     monkeypatch.setenv("SALESFORCE_KEY", "key")
     monkeypatch.delenv("SALESFORCE_SECRET", raising=False)
     with pytest.raises(RuntimeError, match="SALESFORCE_SECRET"):
         start_crm()
     monkeypatch.setenv("SALESFORCE_SECRET", "secret")
-    assert start_crm()["domain"] == "my-org.develop.my"
+    start_crm().session.request("GET", "url")
+    assert called["domain"] == "my-org.develop.my"
+    assert asked["timeout"] > 0  # a call without an answer ends

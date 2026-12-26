@@ -1,0 +1,130 @@
+"""A simulated ERP: order lines, and an outbox of messages for other systems.
+
+python -m gtperf.simulators.erp start                        creates the first orders
+python -m gtperf.simulators.erp show                         prints the order lines
+python -m gtperf.simulators.erp move PO-1001 10 2027-06-21   a part gets a new date
+python -m gtperf.simulators.erp arrive PO-1001 10            a part has arrived
+
+Everything here is SIMULATED. It keeps its own small SQLite database, because it plays
+another company system. The project's own tables stay in Parquet. An order line and its
+message are saved in one transaction, so there is never a change without its message.
+"""
+
+import json
+import sqlite3
+import sys
+from contextlib import closing
+from datetime import UTC, date, datetime
+
+from gtperf.config import INTERIM_DIR
+
+ERP_PATH = INTERIM_DIR / "simulated_erp.db"
+SOURCE_SYSTEM = "DEMO ERP"
+TABLES = """
+CREATE TABLE IF NOT EXISTS order_line (
+    order_id TEXT, line INTEGER, project_id TEXT, description TEXT, supplier TEXT,
+    price_usd REAL, expected_date TEXT, status TEXT, version INTEGER,
+    PRIMARY KEY (order_id, line)
+);
+CREATE TABLE IF NOT EXISTS outbox (
+    position INTEGER PRIMARY KEY AUTOINCREMENT, message TEXT NOT NULL
+);
+"""
+FIRST_LINES = [
+    ("PO-1001", 10, "P-1001", "Combustion liner set", "DEMO Supplier A", 410_000.0),
+    ("PO-1001", 20, "P-1001", "Transition piece set", "DEMO Supplier B", 280_000.0),
+]
+FIRST_DATE = "2027-05-10"
+
+
+def open_erp() -> sqlite3.Connection:
+    """Open the simulated ERP and create its tables the first time."""
+    erp = sqlite3.connect(ERP_PATH)
+    erp.row_factory = sqlite3.Row
+    erp.executescript(TABLES)
+    return erp
+
+
+def write_message(erp: sqlite3.Connection, order_id: str, line: int) -> None:
+    """Put the current state of one line in the outbox. Price and supplier stay here."""
+    row = erp.execute(
+        "SELECT * FROM order_line WHERE order_id = ? AND line = ?", (order_id, line)
+    ).fetchone()
+    message = {
+        "message_id": f"{order_id}-{line}-v{row['version']}",
+        "sent_at": datetime.now(UTC).isoformat(timespec="milliseconds"),
+        "source_system": SOURCE_SYSTEM,
+        "project_id": row["project_id"],
+        "order_id": order_id,
+        "line": line,
+        "description": row["description"],
+        "expected_date": row["expected_date"],
+        "status": row["status"],
+        "version": row["version"],
+    }
+    erp.execute("INSERT INTO outbox (message) VALUES (?)", (json.dumps(message),))
+
+
+def start_orders() -> int:
+    """Create the first order lines once, each with its message."""
+    with closing(open_erp()) as erp, erp:
+        if erp.execute("SELECT COUNT(*) FROM order_line").fetchone()[0]:
+            return 0
+        for first in FIRST_LINES:
+            erp.execute(
+                "INSERT INTO order_line VALUES (?, ?, ?, ?, ?, ?, ?, 'Open', 1)",
+                (*first, FIRST_DATE),
+            )
+            write_message(erp, first[0], first[1])
+    return len(FIRST_LINES)
+
+
+def change_line(
+    order_id: str, line: int, expected: str | None = None, status: str | None = None
+) -> None:
+    """Change one line, raise its version, and write the message, all or nothing."""
+    if expected:
+        date.fromisoformat(expected)  # stops on a date that does not exist
+    with closing(open_erp()) as erp, erp:
+        changed = erp.execute(
+            "UPDATE order_line SET version = version + 1, "
+            "expected_date = COALESCE(?, expected_date), status = COALESCE(?, status) "
+            "WHERE order_id = ? AND line = ?",
+            (expected, status, order_id, line),
+        )
+        if changed.rowcount != 1:
+            raise ValueError(f"No order line {order_id} {line}.")
+        write_message(erp, order_id, line)
+
+
+def read_lines() -> list[dict]:
+    """Every order line, with the fields that never leave the ERP."""
+    with closing(open_erp()) as erp:
+        return [dict(row) for row in erp.execute("SELECT * FROM order_line")]
+
+
+def read_outbox() -> list[dict]:
+    """Every message, oldest first."""
+    with closing(open_erp()) as erp:
+        rows = erp.execute("SELECT message FROM outbox ORDER BY position")
+        return [json.loads(row["message"]) for row in rows]
+
+
+if __name__ == "__main__":
+    match sys.argv[1:]:
+        case ["start"]:
+            print(f"created {start_orders()} order lines")
+        case ["move", order, number, day]:
+            change_line(order, int(number), expected=day)
+        case ["arrive", order, number]:
+            change_line(order, int(number), status="Met")
+        case ["show"]:
+            pass
+        case _:
+            sys.exit(__doc__)
+    for item in read_lines():
+        print(
+            f"{item['order_id']} {item['line']} | {item['description']} | "
+            f"{item['expected_date']} | {item['status']} | version {item['version']}"
+        )
+    print(f"{len(read_outbox())} messages in the outbox")

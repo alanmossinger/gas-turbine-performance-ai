@@ -14,10 +14,11 @@ import zipfile
 from simple_salesforce import Salesforce
 
 from gtperf.config import PROJECT_ROOT
-from gtperf.integration.crm import KEYS, start_crm
+from gtperf.integration.crm import start_crm
 
 FOLDER = PROJECT_ROOT / "salesforce"
-REFERENCE_KEY = KEYS["System_Reference__c"]
+# An object that has one of these fields was saved before, so its records have numbers.
+SAVED_BEFORE = {"Enterprise_ID__c", "Reference_Key__c", "Requirement_Key__c"}
 NUMBER = "<type>AutoNumber</type>"
 # Sent only while a number field is new: number the records already there, from 1. Sent
 # again later, it could restart the numbering.
@@ -38,9 +39,7 @@ def without_number(crm: Salesforce) -> set[str]:
             f"WHERE EntityDefinition.QualifiedApiName = '{path.stem}'"
         )
         found = crm.toolingexecute("query/", params={"q": query})["records"]
-        if not {"Enterprise_ID__c", REFERENCE_KEY} & {
-            field["QualifiedApiName"] for field in found
-        }:
+        if not SAVED_BEFORE & {field["QualifiedApiName"] for field in found}:
             new.add(path.stem)
     return new
 
@@ -103,10 +102,20 @@ def describe(status: dict) -> str:
     return "\n".join(lines)
 
 
-if __name__ == "__main__":
+def main(words: list[str]) -> None:
+    """Test the files, and save them only when the test succeeded."""
     crm = start_crm()
     stop_in_production(crm)
     test = send_setup(crm, save=False)
     print("Test, nothing saved.", describe(test))
-    if sys.argv[1:] == ["deploy"] and test["state"] == "Succeeded":
-        print("Saved.", describe(send_setup(crm, save=True)))
+    if test["state"] != "Succeeded":
+        sys.exit("The test did not succeed. Nothing was saved.")
+    if words == ["deploy"]:
+        saved = send_setup(crm, save=True)
+        print("Answer to saving:", describe(saved))
+        if saved["state"] != "Succeeded":
+            sys.exit("Salesforce did not save the setup.")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

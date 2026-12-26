@@ -1,10 +1,13 @@
 """Tests for the Salesforce setup files in salesforce/. Nothing is sent."""
 
 import re
+from pathlib import Path
 from xml.etree import ElementTree
 
 from gtperf.config import PROJECT_ROOT
+from gtperf.integration import requirements_sync as sync
 from gtperf.integration.crm import CUSTOM_FIELDS
+from gtperf.integration.setup_crm import SAVED_BEFORE
 
 FOLDER = PROJECT_ROOT / "salesforce"
 NAMESPACE = "{http://soap.sforce.com/2006/04/metadata}"
@@ -74,8 +77,12 @@ def test_each_master_record_has_an_id_that_only_salesforce_issues():
 
 def test_the_integration_user_can_add_but_never_change_or_delete():
     for rights in PERMISSIONS.findall("objectPermissions"):
-        for right in ("allowEdit", "allowDelete", "modifyAllRecords"):
-            assert rights.findtext(right) == "false", rights.findtext("object")
+        name = rights.findtext("object")
+        for right in ("allowDelete", "modifyAllRecords"):
+            assert rights.findtext(right) == "false", name
+        # The one exception: what a project needs. Never the project itself.
+        can_change = rights.findtext("allowEdit") == "true"
+        assert can_change is (name == "Project_Requirement__c")
     fields = {f.findtext("field") for f in PERMISSIONS.findall("fieldPermissions")}
     assert fields <= names("fields") | MADE_BY_HAND
 
@@ -87,6 +94,7 @@ def test_the_steward_sees_every_new_field_and_deletes_nothing():
         for name, root in OBJECTS.items()
         for field in root.findall("fields")
         if field.findtext("required") == "true"
+        or field.findtext("type") == "MasterDetail"
     }
     assert listed == names("fields") - always_visible
     rights = STEWARD.findall("objectPermissions")
@@ -102,6 +110,38 @@ def test_each_new_object_has_a_tab_and_a_layout_with_all_its_fields():
         shown = {f"{name}.{field.text}" for field in layout.iter("field")}
         own = {field for field in names("fields") if field.startswith(f"{name}.")}
         assert own <= shown
+
+
+def test_every_object_with_numbers_is_known_as_saved_before():
+    for name, root in OBJECTS.items():
+        numbered = [e for e in root.iter("type") if e.text == "AutoNumber"]
+        fields = {field.findtext("fullName") for field in root.findall("fields")}
+        assert not numbered or fields & SAVED_BEFORE, name
+
+
+def test_the_flows_are_active_listed_and_use_fields_that_exist():
+    package = (FOLDER / "package.xml").read_text(encoding="utf-8")
+    known = {name.split(".")[1] for name in names("fields")}
+    flows = list((FOLDER / "flows").glob("*.flow"))
+    assert len(flows) == 2
+    for path in flows:
+        flow, text = read(path), path.read_text(encoding="utf-8")
+        assert f"<members>{path.stem}</members>" in package
+        assert flow.findtext("status") == "Active"
+        assert set(re.findall(r"\$Record\.(\w+__c)", text)) <= known
+        steps = {e.findtext("name") for e in flow if e.find("name") is not None}
+        targets = {e.text for e in flow.iter("targetReference")}
+        assert targets <= steps
+
+
+def test_the_integration_sends_only_fields_that_exist():
+    sent = set(re.findall(r'"(\w+__c)":', Path(sync.__file__).read_text("utf-8")))
+    fields = {
+        name.split(".")[1]
+        for name in names("fields")
+        if name.startswith("Project_Requirement__c.")
+    }
+    assert sent == fields
 
 
 def test_the_setup_files_name_no_org():

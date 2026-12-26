@@ -57,3 +57,40 @@ Then explain in your own words:
 **Alan's answers:**
 
 *(to be filled in)*
+
+## Stage 2 task 2: follow one record, correct it, and load again
+
+Do this yourself in the practice org. It changes one value and puts it back.
+
+1. Open **Assets** and choose any Greenland generator. Write down its `AST-` number, its EIA key, and the
+   record ID in the web address.
+2. Run `python -m gtperf.integration.crm_check`. It compares this record with the public data and should show
+   no difference.
+3. In Salesforce, raise the capacity by 1 and save.
+4. Run `python -m gtperf.integration.crm load`, then refresh the record. Is your value still there?
+5. Run `python -m gtperf.integration.crm_check`. It should show one difference and end with an error.
+6. Put the first value back and run the check again. It should show no difference.
+
+Then explain in your own words:
+
+- Who issues each of the three IDs, and which one would you give to another system?
+- Why did loading again not remove your correction?
+- Step 5 ends with an error although nothing is broken. Why is that useful?
+
+**What Alan did, with the date and the record:**
+
+*(to be filled in)*
+
+**Alan's answers:**
+
+*(to be filled in)*
+
+## Late part workflow: questions on the design
+
+- Why does the ERP send a date, and not the word "Blocked"?
+- A person moves the target date. Why does the project still show the right readiness?
+- The same message arrives twice. Name the two places that stop a second task.
+
+**Alan's answers:**
+
+*(to be filled in)*
