@@ -244,3 +244,6 @@ The usual format is an ADR (architecture decision record): a short file with a n
 - 2026-12-25: Project Requirement and both Flows saved in the practice org. No ERP message has been sent yet.
 - 2026-12-25: The script runs as its own Salesforce user with limited rights. A change and a deletion of an asset were refused.
 - 2026-12-25: First late part, from the simulated ERP to Salesforce: the project turned Blocked, with one task for its owner.
+- 2026-12-26: 10 of 11 cases of the late part passed in the practice org. Case 7, a broken connection, is tested against a stand-in only.
+- 2026-12-26: Dashboard, 3 reports and 5 more demo projects saved in the practice org.
+- 2026-12-26: First milestone complete: one late part, from the simulated ERP to a task and a dashboard, in about 1 second.

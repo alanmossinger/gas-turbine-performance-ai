@@ -4,6 +4,16 @@
     <description>One thing an installation needs before it can start, and when it arrives. The source system reports it; the project decides what it means.</description>
     <enableReports>true</enableReports>
     <fields>
+        <fullName>Days_Late__c</fullName>
+        <formula>IF(AND(ISPICKVAL(Status__c, "Open"), Expected_Date__c &gt; Installation_Project__r.Target_Date__c), Expected_Date__c - Installation_Project__r.Target_Date__c, 0)</formula>
+        <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+        <label>Days Late</label>
+        <inlineHelpText>How many days after the project's target date this arrives. 0 when it is on time, there or canceled.</inlineHelpText>
+        <precision>18</precision>
+        <scale>0</scale>
+        <type>Number</type>
+    </fields>
+    <fields>
         <fullName>Description__c</fullName>
         <label>Description</label>
         <inlineHelpText>What is needed, in the words of the source system.</inlineHelpText>

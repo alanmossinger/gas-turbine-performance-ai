@@ -49,5 +49,17 @@
         <members>Set_Readiness</members>
         <name>Flow</name>
     </types>
+    <types>
+        <members>Installation_Readiness</members>
+        <members>Installation_Readiness/Late_Parts</members>
+        <members>Installation_Readiness/Open_Readiness_Tasks</members>
+        <members>Installation_Readiness/Projects_by_Readiness</members>
+        <name>Report</name>
+    </types>
+    <types>
+        <members>Installation_Readiness</members>
+        <members>Installation_Readiness/Installation_Readiness</members>
+        <name>Dashboard</name>
+    </types>
     <version>59.0</version>
 </Package>

@@ -37,7 +37,7 @@ One stage at a time. Each ends with a report, a test run and a review before the
 | 2. Salesforce as the master | Enterprise IDs, projects and system references; approved changes start in Salesforce | [Working in the practice org](../reports/stage_02_salesforce.md) with a limited user for the script |
 | 3. Master data stewardship | Proposed changes, roles and approvals in Salesforce; an independent AI test | Partly built, outside Salesforce |
 | 4. Connected systems | Simulated ERP, project, calendar and finance systems, with retries and replay | Started: the simulated ERP is connected to the practice org |
-| 5. Installation workflow | A native Salesforce Flow that turns a late part into one task, and a dashboard | Started: the first late part blocked its project and created one task |
+| 5. Installation workflow | A native Salesforce Flow that turns a late part into one task, and a dashboard | Started: 10 of 11 cases of the late part passed live; the dashboard works |
 | 6. Prediction | Changes in planned dates; heat rate models on real hourly data | Hourly data is ready for two units |
 | 7. Planning | Simulated installation jobs; simple rules compared with an optimizer | Planned |
 | 8. AI assistants | A project readiness agent beside the master data agent, with tests | Planned |
@@ -46,11 +46,14 @@ One stage at a time. Each ends with a report, a test run and a review before the
 
 Stages 0 to 5 make the smallest complete demonstration. They come before the later models.
 
-## The next milestone: one late part, from start to finish
+## The first milestone: one late part, from start to finish
+
+**Complete on 26 December 2026.** Case 7, a broken connection, is tested against a stand-in only.
 
 One complete event before any stage is widened. All records in it are `SIMULATED`.
 [The design](late_part_workflow.md) is approved. The simulated ERP and the integration are built and tested
-against a stand-in. The object, rules and Flows are saved in the practice org, and the first late part ran there.
+against a stand-in. The object, rules and Flows are saved in the practice org, and all cases
+except a broken connection passed there. The dashboard shows it too, and 20 repeats took 0.8 seconds in the middle.
 
 1. The simulated ERP reports that a component arrives after the target date of a demo project.
 2. The project's readiness in Salesforce changes from "Ready" to "Blocked".

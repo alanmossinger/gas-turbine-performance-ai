@@ -227,6 +227,17 @@ def test_the_erp_starts_once_and_refuses_wrong_input():
     assert len(erp.read_outbox()) == 2
 
 
+def test_the_erp_adds_more_orders_once_and_keeps_the_first_ones():
+    erp.change_line("PO-1001", 10, status="Met")
+    before = erp.read_lines()
+    assert erp.start_orders(erp.MORE_LINES) == len(erp.MORE_LINES)
+    assert erp.start_orders(erp.MORE_LINES) == 0
+    assert erp.read_lines()[: len(before)] == before
+    messages = erp.read_outbox()
+    assert len(messages) == 3 + len(erp.MORE_LINES)
+    assert not any(problem_in(message) for message in messages)
+
+
 class LinkOrg:
     """One demo project, one public project, and a table for the links."""
 

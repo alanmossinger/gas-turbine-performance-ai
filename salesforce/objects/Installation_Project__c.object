@@ -4,6 +4,7 @@
     <description>An invented turbine installation. Milestones and costs stay in their own systems.</description>
     <enableActivities>true</enableActivities>
     <enableReports>true</enableReports>
+    <enableSearch>true</enableSearch>
     <fields>
         <fullName>Enterprise_ID__c</fullName>
         <externalId>true</externalId>

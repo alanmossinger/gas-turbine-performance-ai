@@ -1,9 +1,8 @@
 # One late part, from the ERP to a task and a dashboard
 
-**Status: approved on 25 December 2026. Step 1 is built: the simulated ERP and the integration, tested against a
-stand-in (`MOCK-TESTED`). Steps 2 and 4 are done: the object, the rules and both
-Flows are saved in the practice org and switched on. The first late part ran on 25 December 2026: the project
-turned Blocked, 20 days late, with one task for its owner. Cases 2 to 6 and 8 to 10 passed too. Case 11 and the dashboard are open.** Every order, project and date is `SIMULATED`.
+**Status: complete on 26 December 2026** (`LIVE-PRACTICE-ORG`). A late part blocks its project in about 1 second, its
+owner gets one task, and a dashboard shows it. 10 of 11 cases passed live. Case 7, a broken connection, is tested
+against a stand-in only (`MOCK-TESTED`). Every order, project and date is `SIMULATED`.
 
 ## The problem
 
@@ -75,6 +74,7 @@ crews and site work in the same table.
 | Expected date | 21 June 2027 | Integration |
 | Status | Open, Met or Canceled | Integration |
 | Source version | 2 | Integration. Salesforce refuses a lower number |
+| Days late | 20 | Calculated by Salesforce |
 
 **New on Installation Project:**
 
@@ -174,7 +174,7 @@ All cases run in the live practice org, except number 7, which needs a broken co
 
 ### Results so far
 
-Run in the practice org on 25 December 2026, by the limited user (`LIVE-PRACTICE-ORG`, `SIMULATED` orders).
+Run in the practice org on 25 and 26 December 2026, by the limited user (`LIVE-PRACTICE-ORG`, `SIMULATED` orders).
 
 | What happened | Result |
 |---|---|
@@ -188,27 +188,68 @@ Run in the practice org on 25 December 2026, by the limited user (`LIVE-PRACTICE
 | Case 8: both parts arrive, one after the other | **Passed.** After the first, the project stayed Blocked. After the second, it changed to "Not assessed". Alan saw on the project's page that the latest arrival is empty, the days late are 0 and the task is closed. Then he ticked Confirmed Ready, and Salesforce changed the project to Ready |
 | Case 9: a part is late again | **Passed.** Readiness changed from Ready to Blocked, 20 days late. Alan saw on the project's page that Confirmed Ready is empty again, one new task is open, and the first task is still closed |
 | Case 10: a person moves the target date to 1 August 2027 | **Passed.** Readiness changed from Blocked to "Not assessed". Alan saw on the project's page that the days late are 0 and no task is open. The ERP sent no message: it still has 7 |
+| Case 11: all 7 messages again, without the log | **Passed.** Nothing changed: the newest message of each part was already applied, and the older ones were set aside. Alan saw on the project's page that no task is open and the same two are closed |
 | Public records | 0 accounts, assets and opportunities changed |
 
-Cases 2, 3, 5 and 6 can be run again at any time with `python -m gtperf.integration.live_checks messages`. The
+Cases 2, 3, 5, 6 and 11 can be run again at any time with `python -m gtperf.integration.live_checks messages`. The
 answers are in [stage_02_checks.csv](../reports/stage_02_checks.csv).
 
 **What is measured:** messages sent, applied, ignored and set aside; tasks created; and seconds from the message
 to the task, over 20 repeats, with the middle and the slowest value.
+
+**How the time is measured:** `python -m gtperf.integration.timing run` moves one part of Unit 6 past the target date and
+back, 20 times. The clock starts before the ERP saves the new date. It stops when Salesforce, read again, says Blocked.
+The Flow creates the task in that same save. The wait until somebody starts the integration is not in this time.
+
+**Measured on 26 December 2026** (`LIVE-PRACTICE-ORG`, `SIMULATED` orders): all 20 late dates blocked the project, in
+**0.8 seconds** in the middle and 1.3 at the slowest. All 40 messages were applied, and the part is back on its first
+date. [Every repeat](../reports/late_part_timing.csv). Alan saw the 20 closed tasks on the
+project's page, and none open: one task for each time the part was late.
 
 **What this does not show:** a shorter backlog or a saving. The projects are invented. The result is that the
 workflow is correct and how fast it reacts.
 
 ## The dashboard
 
-Title: **Installation readiness (simulated data)**. One project makes an empty dashboard, so 5 more demo projects
-are added, with parts on time, close to the date and late.
+Title: **Installation readiness (simulated data)**. Saved in the practice org on 26 December 2026
+(`LIVE-PRACTICE-ORG`). The parts of the new projects were sent on the same day.
+It shows 3 projects Not assessed, 1 At risk and 2 Blocked, the 2 late parts, and 3 open tasks.
 
-| Question | Shown as |
-|---|---|
-| How many installations can start on time? | Projects by readiness |
-| Which ones are blocked, and by how long? | List with owner, latest arrival and days late |
-| Is someone working on it? | Open readiness tasks by age |
+![Salesforce dashboard with simulated data: 2 of 6 installations are blocked, by 26 and 5 days, and 3 tasks are open](../reports/figures/salesforce_installation_readiness.png)
+
+| Question | Shown as | Report |
+|---|---|---|
+| How many can start on time? | Bars: number of projects for each readiness | `Projects_by_Readiness` |
+| What is late, and by how long? | List: project, owner, part, target date, expected date, days late | `Late_Parts` |
+| Is someone working on it? | List: project, person, status, and the day the task was created | `Open_Readiness_Tasks` |
+
+Each viewer sees the dashboard with their own access. So no user name is in the files, and nobody sees a record there
+that they may not open.
+
+**Two small additions to the setup:**
+
+- **Days Late on a requirement,** calculated by Salesforce. The project shows its worst date only. The list needs to
+  say how late each part is.
+- **Search for installation projects.** Without it, the search box does not find them.
+
+**Five more demo projects,** because a dashboard with one project compares nothing:
+
+| Project | Target date | Its parts arrive | Readiness expected after its parts are sent |
+|---|---|---|---|
+| Unit 2 | 1 July 2027 | 14 May | Not assessed, then Ready when a person confirms it |
+| Unit 3 | 15 July 2027 | 8 July | At risk |
+| Unit 4 | 15 August 2027 | 30 June and 10 September | Blocked, 26 days late |
+| Unit 5 | 1 September 2027 | 6 September | Blocked, 5 days late |
+| Unit 6 | 1 October 2027 | 20 August | Not assessed |
+
+An administrator adds the projects. The integration user then sends their parts, as in the cases above:
+
+```
+python -m gtperf.integration.demo_projects           # shows what is missing, adds nothing
+python -m gtperf.integration.demo_projects add       # as administrator
+python -m gtperf.simulators.erp more                 # the ERP gets 6 more order lines
+python -m gtperf.integration.requirements_sync send  # as the integration user
+```
 
 ## Steps
 
@@ -218,8 +259,13 @@ are added, with parts on time, close to the date and late.
 | 2 | Setup files for the object, fields, rules and Flows, tested in the org without saving | Script, after Alan's approval | No | Done: 60 of 60 parts passed |
 | 3 | Create the integration user. [How](crm_setup.md#6-give-the-script-its-own-user) | Alan | 1 user | Done: Salesforce refuses a change and a deletion of an asset |
 | 4 | Save the setup | Script, after Alan's approval | 1 object, new fields, 2 Flows | Done: 60 of 60 parts saved. No existing record changed |
-| 5 | Run the 11 cases and measure | Script, after Alan's approval | Demo records only | Cases 1 to 6 and 8 to 10 passed; 11 is open |
-| 6 | Open Flow 1 in Flow Builder, run Debug, and build the report and dashboard | Alan | 1 report, 1 dashboard | Open |
+| 5 | Run the 11 cases and measure | Script, after Alan's approval | Demo records only | Cases done: 10 passed live, case 7 against a stand-in |
+| 6 | Write the dashboard, its reports and 5 more demo projects | Alan | No | Done, tested on this computer only |
+| 7 | Test the new setup files in the org without saving | Script, after Alan's approval | No | Done: 67 of 67 parts passed. A copy with a mistake in 3 files was refused in those 3 |
+| 8 | Save them and add the projects | Script, after Alan's approval | 3 reports, 1 dashboard, 1 field, 15 demo records, 5 links | Done: 67 of 67 parts saved. No public record changed |
+| 9 | Send the parts of the new projects, as the integration user | Script, after Alan's approval | 6 requirements, and the tasks they cause | Done: 6 applied, and all 5 projects have the expected readiness. Alan saw 3 new tasks and 2 late parts on the dashboard |
+| 10 | Measure the time over 20 repeats | Script, after Alan's approval | 1 demo part moved 40 times, 20 closed tasks | Done: 0.8 seconds in the middle, 1.3 at the slowest |
+| 11 | Open Flow 1 in Flow Builder and run Debug | Alan | No | Open |
 
 **Undo:** switch off both Flows first, then delete the demo requirements and tasks, then the new object and fields.
 The 151 public records are not touched in any step.

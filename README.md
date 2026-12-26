@@ -107,6 +107,15 @@ others are canceled. EIA does not say why a date moved.
 
 ![Share of turbines running after the first planned date](reports/figures/stage1_planned_start_dates.png)
 
+## A late part, from the ERP to a manager's dashboard
+
+A simulated ERP reports a new arrival date. Salesforce compares it with the date promised to the customer, blocks
+the project if the part is late, and gives its owner one task. The dashboard shows a manager what is late.
+In 20 repeats, a late part blocked its project in 0.8 seconds in the middle and 1.3 at the slowest, once the
+integration runs. Everything in it is invented. [How it works, and the 11 cases](docs/late_part_workflow.md).
+
+![Salesforce dashboard with simulated data: 2 of 6 installations are blocked, by 26 and 5 days, and 3 tasks are open](reports/figures/salesforce_installation_readiness.png)
+
 ## Project status
 
 | Part | Status |
@@ -121,8 +130,8 @@ others are canceled. EIA does not say why a date moved.
 | Automatic checks, exact package versions and the published decision log | Done |
 | Simulated ERP and its messages | Connected to the practice org; every message so far arrived |
 | Simulated project, calendar and finance systems | Planned |
-| Salesforce Flows for blocked installations | Cases 1 to 6 and 8 to 10 of 11 passed in the practice org, case 7 is tested against a stand-in, and 11 is open |
-| Dashboard for blocked installations | Planned |
+| Salesforce Flows for blocked installations | 10 of 11 cases passed in the practice org. Case 7, a broken connection, is tested against a stand-in only |
+| Dashboard for blocked installations | Working in the practice org, with 6 invented projects |
 | Prediction, planning and project agents | Planned |
 
 ## Limits
@@ -195,7 +204,7 @@ To make your own decisions, skip step 4 and use steps 5 to 7.
 - [Baseline](reports/stage_00_baseline.md) and [evidence ledger](reports/evidence_ledger.csv): every number and its source.
 - [Data foundation](reports/stage_01_data.md): how incomplete records are held back, and what is missing.
 - [Planned gas turbines](reports/planned_projects.md): how often they start on the first planned date.
-- [One late part, from the ERP to a task](docs/late_part_workflow.md): the next piece. Most live cases passed in the practice org; the last ones and the dashboard are still open.
+- [One late part, from the ERP to a task](docs/late_part_workflow.md): the design and the results. 10 of 11 cases passed live, and a dashboard shows the result. All orders and projects are invented.
 - [Salesforce as the master](docs/salesforce_master.md): the design, who owns each field, and the steps.
 - [Architecture](docs/architecture.md): diagrams from the whole system down to the agent.
 - [Decision records](docs/decisions): what was chosen, what was not, and why.

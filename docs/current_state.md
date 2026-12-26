@@ -36,7 +36,7 @@ does not create a task. The approval of a change also still happens outside Sale
 | SQL database | `warehouse.py`, `sql/` | Works for two units |
 | Simulated ERP and its messages | `simulators/erp.py`, `integration/requirements_sync.py` | Connected to the practice org; first 3 messages applied |
 | Project, calendar and finance systems | | Not built |
-| Salesforce Flows for readiness and its task | `salesforce/flows/` | Switched on; the first late part blocked its project and created one task |
+| Salesforce Flows for readiness and its task | `salesforce/flows/` | Switched on; 10 of 11 cases passed live, and case 7 against a stand-in |
 | Salesforce reports and dashboard | | Not built |
 | Prediction, planning, project agents | | Not built |
 

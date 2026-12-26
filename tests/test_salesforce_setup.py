@@ -143,11 +143,71 @@ def test_the_integration_sends_only_fields_that_exist():
     def fields_of(name: str) -> set[str]:
         return {n.split(".")[1] for n in names("fields") if n.startswith(f"{name}.")}
 
-    assert sent_by(sync.apply_message) == fields_of("Project_Requirement__c")
+    calculated = {"Days_Late__c"}
+    requirement = fields_of("Project_Requirement__c") - calculated
+    assert sent_by(sync.apply_message) == requirement
     others = {"Account__c", "Asset__c", "Opportunity__c", "Valid_To__c"}
     assert sent_by(sync.link_project) == fields_of("System_Reference__c") - others
     # No other function in the module may write a field.
     assert sent_by(sync) == sent_by(sync.apply_message) | sent_by(sync.link_project)
+
+
+REPORTS = {p.stem: read(p) for p in (FOLDER / "reports").glob("*/*.report")}
+DASHBOARD = read(next((FOLDER / "dashboards").glob("*/*.dashboard")))
+
+
+def test_every_report_and_dashboard_is_listed_with_its_folder():
+    package = {
+        types.findtext("name"): {member.text for member in types.findall("members")}
+        for types in read(FOLDER / "package.xml").findall("types")
+    }
+    for kind, folder in (("Report", "reports"), ("Dashboard", "dashboards")):
+        files = set()
+        for path in (FOLDER / folder).glob("*/*"):
+            assert (FOLDER / folder / f"{path.parent.name}-meta.xml").exists()
+            files |= {path.parent.name, f"{path.parent.name}/{path.stem}"}
+        assert package[kind] == files
+
+
+def test_every_report_uses_fields_that_exist_and_says_it_is_simulated():
+    assert len(REPORTS) == 3
+    for name, report in REPORTS.items():
+        used = {e.text for e in report.iter() if "__c." in (e.text or "")}
+        assert used <= names("fields"), name
+        objects = set(re.findall(r"\w+__c", report.findtext("reportType")))
+        assert {field.split(".")[0] for field in used} <= objects, name
+        # Salesforce refuses a longer name.
+        assert len(report.findtext("name")) <= 40 and "(simulated)" in report.findtext(
+            "name"
+        )
+
+
+def test_the_dashboard_shows_only_columns_of_our_reports_and_names_no_user():
+    assert "simulated data" in DASHBOARD.findtext("title")
+    # Each viewer sees it with their own access, so no user name is in the file.
+    assert DASHBOARD.findtext("dashboardType") == "LoggedInUser"
+    assert DASHBOARD.find("runningUser") is None
+    parts = list(DASHBOARD.iter("dashboardComponent"))
+    assert len(parts) == len(REPORTS)
+    for part in parts:
+        report = REPORTS[part.findtext("report").split("/")[1]]
+        columns = {e.text for e in report.findall("columns/field")}
+        groups = {e.text for e in report.findall("groupingsDown/field")}
+        shown = {e.text for e in part.iter("reportColumn")}
+        assert shown <= columns
+        assert {e.text for e in part.iter("groupingColumn")} <= groups
+        assert {e.text for e in part.iter("sortColumn")} <= shown
+        assert part.findtext("footer") == "Simulated data"
+        assert len(part.findtext("header")) <= 40
+
+
+def test_the_task_report_looks_for_the_subject_that_the_flow_writes():
+    prefix = REPORTS["Open_Readiness_Tasks"].findtext("filter/criteriaItems/value")
+    flow = (FOLDER / "flows/Route_Readiness_Task.flow").read_text(encoding="utf-8")
+    subject = re.search(
+        r"<name>Task_Subject</name>.*?</(formulas|textTemplates)>", flow, re.DOTALL
+    )
+    assert prefix in subject[0]
 
 
 def test_the_setup_files_name_no_org():

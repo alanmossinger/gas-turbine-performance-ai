@@ -39,21 +39,25 @@ ACCEPTED = "accepted, then undone"
 Step = tuple[str, str, dict]  # a short name, the object, its fields
 
 
-def chain() -> list[Step]:
-    """One invented customer, turbine, opportunity and installation project."""
-    customer = "@{customer.id}"  # Salesforce fills in the ID of the step named customer
+def chain(
+    unit: int = 1, target: str = "2027-06-01", customer: str = "@{customer.id}"
+) -> list[Step]:
+    """One invented customer, turbine, opportunity and installation project.
+
+    Salesforce fills in @{customer.id} with the ID of the step named customer.
+    """
     return [
         ("customer", "Account", {"Name": CUSTOMER, **DEMO}),
         (
             "turbine",
             "Asset",
-            {"Name": "DEMO-Example Unit 1", "AccountId": customer, **DEMO},
+            {"Name": f"DEMO-Example Unit {unit}", "AccountId": customer, **DEMO},
         ),
         (
             "opportunity",
             "Opportunity",
             {
-                "Name": "DEMO-Example Unit 1 upgrade",
+                "Name": f"DEMO-Example Unit {unit} upgrade",
                 "AccountId": customer,
                 "StageName": "Closed Won",
                 "CloseDate": "2026-12-01",
@@ -64,11 +68,11 @@ def chain() -> list[Step]:
             "project",
             PROJECT,
             {
-                "Name": "DEMO-Example Unit 1 installation",
+                "Name": f"DEMO-Example Unit {unit} installation",
                 "Account__c": customer,
                 "Opportunity__c": "@{opportunity.id}",
                 "Asset__c": "@{turbine.id}",
-                "Target_Date__c": "2027-06-01",
+                "Target_Date__c": target,
                 "Readiness__c": "Not assessed",
             },
         ),
