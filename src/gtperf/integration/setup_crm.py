@@ -12,6 +12,7 @@ import time
 import zipfile
 
 from simple_salesforce import Salesforce
+from simple_salesforce.exceptions import SalesforceMalformedRequest
 
 from gtperf.config import PROJECT_ROOT
 from gtperf.integration.crm import start_crm
@@ -23,6 +24,8 @@ NUMBER = "<type>AutoNumber</type>"
 # Sent only while a number field is new: number the records already there, from 1. Sent
 # again later, it could restart the numbering.
 FIRST_TIME = "<populateExistingRows>true</populateExistingRows><startingNumber>1</startingNumber>"
+# Words that Salesforce puts in the address of an org that is not in production.
+PRACTICE = ["develop", "sandbox", "scratch", "trailblaze"]
 FINISHED = ["Succeeded", "SucceededPartial", "Failed", "Canceled"]
 
 
@@ -58,11 +61,22 @@ def pack(new: set[str] = frozenset()) -> io.BytesIO:
 
 
 def stop_in_production(crm: Salesforce) -> None:
-    """Only a free Developer Edition org or a sandbox may be changed."""
+    """Only a free Developer Edition org or a sandbox may be changed.
+
+    The integration user may not read the type of the org. Then the address decides:
+    Salesforce never puts one of the PRACTICE words in the address of a production org.
+    """
     query = "SELECT OrganizationType, IsSandbox FROM Organization"
-    org = crm.query(query)["records"][0]
-    if org["OrganizationType"] != "Developer Edition" and not org["IsSandbox"]:
-        raise RuntimeError("This is a production org. Nothing was sent.")
+    try:
+        org = crm.query(query)["records"][0]
+        practice = org["OrganizationType"] == "Developer Edition" or org["IsSandbox"]
+    except SalesforceMalformedRequest as error:
+        if "INVALID_TYPE" not in str(error.content):
+            raise
+        _, _, domain = crm.sf_instance.partition(".")
+        practice = domain in {f"{word}.my.salesforce.com" for word in PRACTICE}
+    if not practice:
+        raise RuntimeError("This may be a production org. Nothing was sent.")
 
 
 def send_setup(crm: Salesforce, save: bool, wait: float = 2, tries: int = 60) -> dict:

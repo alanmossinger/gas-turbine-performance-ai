@@ -1,6 +1,6 @@
 # Stage 2: Salesforce as the master
 
-One step is open: the limited user for the script. The design is in
+The script now has its own limited user. One correction to its permissions still has to be saved. The design is in
 [salesforce_master.md](../docs/salesforce_master.md).
 
 ## Log
@@ -50,6 +50,12 @@ its last step always fails. If the rule did not work, Salesforce would still und
 twice, which cannot be. Salesforce had run the last step before the tested one, so nothing had been tested. The
 last step now needs the ID of the tested record, so it cannot run first.
 
-**Still open.** The script runs as an administrator. It needs its own user with the Master Data Integration
-permission set. Then `python -m gtperf.integration.live_checks access` must show that Salesforce refuses a change
-and a deletion.
+**The limited user.** The script runs as its own user since 25 December 2026. Salesforce refused a change and a
+deletion of an asset. Running with real rights showed three things that an administrator never sees:
+
+- The check for a production org read a record that this user may not see, and stopped. It now uses the address of
+  the org in that case. Salesforce never puts a word such as `sandbox` in the address of a production org
+  ([Metadata API guide](https://developer.salesforce.com/docs/platform/api-metadata/references/meta-types/metadata-mydomainsettings.html)).
+- The access check expected the wrong code for a refused change. The change was refused in both runs.
+- **Still open:** the user cannot see the account and the description of an asset, so the public-data load and
+  `crm_check` stop there. The setup file is corrected, but not saved in the org yet.

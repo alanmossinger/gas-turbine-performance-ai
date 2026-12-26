@@ -208,7 +208,7 @@ depends on what the company already owns.
 | Master data rules and data owner | Level 3 above: rules, a review queue and a person who approves |
 | CRM | `src/gtperf/integration/crm.py` loads a free Salesforce practice org. See `crm_setup.md` |
 | ID cross-reference table | The System Reference object in Salesforce, with 177 links. See `salesforce_master.md` |
-| ERP and write-back | `src/gtperf/simulators/erp.py`, a simulated ERP. It sends dates to the integration; it is not connected to Salesforce yet. Nothing is written back to it |
+| ERP and write-back | `src/gtperf/simulators/erp.py`, a simulated ERP. Its dates reach Salesforce through the integration. Nothing is written back to it |
 
 The registry in this repo uses the **consolidation** style: it combines the sources for
 analysis and sends nothing back to EPA or EIA. New golden records are added to
@@ -242,3 +242,5 @@ The usual format is an ADR (architecture decision record): a short file with a n
 - 2026-12-25: Project Requirement object, two rules and two Flows written as files and tested in the org without saving.
 - 2026-12-25: Every Salesforce command now ends with an error when something failed, so a scheduler or GitHub can notice.
 - 2026-12-25: Project Requirement and both Flows saved in the practice org. No ERP message has been sent yet.
+- 2026-12-25: The script runs as its own Salesforce user with limited rights. A change and a deletion of an asset were refused.
+- 2026-12-25: First late part, from the simulated ERP to Salesforce: the project turned Blocked, with one task for its owner.

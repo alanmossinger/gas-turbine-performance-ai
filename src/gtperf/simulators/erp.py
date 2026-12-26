@@ -85,6 +85,7 @@ def change_line(
     """Change one line, raise its version, and write the message, all or nothing."""
     if expected:
         date.fromisoformat(expected)  # stops on a date that does not exist
+        status = status or "Open"  # a part with a new date is still to come
     with closing(open_erp()) as erp, erp:
         changed = erp.execute(
             "UPDATE order_line SET version = version + 1, "

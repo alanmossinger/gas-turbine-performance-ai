@@ -3,6 +3,8 @@
 python -m gtperf.integration.requirements_sync          checks the messages, sends none
 python -m gtperf.integration.requirements_sync send     sends the ones not handled yet
 python -m gtperf.integration.requirements_sync replay   goes through all of them again
+python -m gtperf.integration.requirements_sync link P-1001 PRJ-000001
+    says once which demo project in Salesforce an ERP project number means
 
 The integration sends facts: a date and a status. Salesforce decides what they mean for
 the project. A message that cannot be used is set aside with the reason, for a person.
@@ -75,6 +77,37 @@ def find_project(crm: Salesforce, project_id: str) -> str | None:
     )
     records = crm.query(query)["records"]
     return records[0]["Installation_Project__c"] if records else None
+
+
+def link_project(crm: Salesforce, project_id: str, enterprise_id: str) -> str:
+    """Add the link between an ERP project number and a demo project, once."""
+    if not (PLAIN_ID.fullmatch(project_id) and PLAIN_ID.fullmatch(enterprise_id)):
+        raise ValueError("An ID has only letters, digits and hyphens.")
+    query = (
+        "SELECT Id, Name FROM Installation_Project__c "
+        f"WHERE Enterprise_ID__c = '{enterprise_id}'"
+    )
+    found = crm.query(query)["records"]
+    if not found or not found[0]["Name"].startswith("DEMO-"):
+        raise ValueError(f"{enterprise_id} is not a demo project.")
+    there = find_project(crm, project_id)
+    if there == found[0]["Id"]:
+        return "already linked"
+    if there:
+        raise ValueError(f"{project_id} is linked to another project.")
+    crm.System_Reference__c.create(
+        {
+            "Reference_Key__c": f"{SOURCE_SYSTEM}|Project|{project_id}",
+            "Source_System__c": SOURCE_SYSTEM,
+            "Entity__c": "Project",
+            "Source_Record_ID__c": project_id,
+            "Installation_Project__c": found[0]["Id"],
+            "Matched_By__c": "Person",
+            "Status__c": "Active",
+            "Valid_From__c": date.today().isoformat(),
+        }
+    )
+    return "linked"
 
 
 def find_requirement(crm: Salesforce, key: str) -> dict | None:
@@ -205,7 +238,12 @@ def handle_messages(
 
 
 def main(words: list[str]) -> None:
-    """Check, send or replay the messages of the simulated ERP."""
+    """Check, send or replay the messages of the simulated ERP, or link a project."""
+    if len(words) == 3 and words[0] == "link":
+        crm = start_crm()
+        stop_in_production(crm)
+        print(f"{words[1]} and {words[2]}: {link_project(crm, *words[1:])}")
+        return
     if words not in ([], ["send"], ["replay"]):
         sys.exit(__doc__)
     messages = read_outbox()

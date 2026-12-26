@@ -93,7 +93,7 @@ which record. Where the public data later differs, a person gets a proposal to d
 | Bad records, tried on purpose | 12 of 12 refused, each with the expected message |
 | Correct records, tried the same way | 5 of 5 accepted, then undone |
 | One customer, turbine, opportunity and project, linked | Created. `SIMULATED`: all four are invented |
-| A separate user with limited access for the script | **Not done yet:** the script still runs as an administrator |
+| A separate user with limited access for the script | Done: Salesforce refuses a change and a deletion of an asset |
 
 [All results](reports/stage_02_checks.csv), [the log with what went wrong](reports/stage_02_salesforce.md)
 and [the design](docs/salesforce_master.md).
@@ -117,11 +117,11 @@ others are canceled. EIA does not say why a date moved.
 | Data contract and readiness report for the hourly data | Done for the same plant |
 | Planned gas turbines in the U.S.: do they start on time? | Done, from 72 monthly EIA files |
 | Baseline: every number recomputed from the files | Done, with Salesforce read back |
-| Salesforce as the master system, with projects and enterprise IDs | Working in the practice org; a limited user for the script is still open |
+| Salesforce as the master system, with projects and enterprise IDs | Working in the practice org; the script runs as a limited user |
 | Automatic checks, exact package versions and the published decision log | Done |
-| Simulated ERP and its messages | Built and tested against a stand-in; not connected to Salesforce yet |
+| Simulated ERP and its messages | Connected to the practice org; every message so far arrived |
 | Simulated project, calendar and finance systems | Planned |
-| Salesforce Flows for blocked installations | Saved in the practice org; not proven with live cases yet |
+| Salesforce Flows for blocked installations | Cases 1 to 6 and 8 of 11 passed in the practice org, case 7 is tested against a stand-in, and 9 to 11 are open |
 | Dashboard for blocked installations | Planned |
 | Prediction, planning and project agents | Planned |
 
@@ -195,7 +195,7 @@ To make your own decisions, skip step 4 and use steps 5 to 7.
 - [Baseline](reports/stage_00_baseline.md) and [evidence ledger](reports/evidence_ledger.csv): every number and its source.
 - [Data foundation](reports/stage_01_data.md): how incomplete records are held back, and what is missing.
 - [Planned gas turbines](reports/planned_projects.md): how often they start on the first planned date.
-- [One late part, from the ERP to a task](docs/late_part_workflow.md): the next piece. The ERP side is built; the Salesforce side is saved. The live cases are still open.
+- [One late part, from the ERP to a task](docs/late_part_workflow.md): the next piece. Most live cases passed in the practice org; the last ones and the dashboard are still open.
 - [Salesforce as the master](docs/salesforce_master.md): the design, who owns each field, and the steps.
 - [Architecture](docs/architecture.md): diagrams from the whole system down to the agent.
 - [Decision records](docs/decisions): what was chosen, what was not, and why.

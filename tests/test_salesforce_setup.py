@@ -1,7 +1,7 @@
 """Tests for the Salesforce setup files in salesforce/. Nothing is sent."""
 
+import inspect
 import re
-from pathlib import Path
 from xml.etree import ElementTree
 
 from gtperf.config import PROJECT_ROOT
@@ -84,7 +84,9 @@ def test_the_integration_user_can_add_but_never_change_or_delete():
         can_change = rights.findtext("allowEdit") == "true"
         assert can_change is (name == "Project_Requirement__c")
     fields = {f.findtext("field") for f in PERMISSIONS.findall("fieldPermissions")}
-    assert fields <= names("fields") | MADE_BY_HAND
+    # Standard fields that Salesforce hides from a new user. The public-data load needs them.
+    standard = {"Asset.AccountId", "Asset.Description"}
+    assert standard <= fields <= names("fields") | MADE_BY_HAND | standard
 
 
 def test_the_steward_sees_every_new_field_and_deletes_nothing():
@@ -135,13 +137,17 @@ def test_the_flows_are_active_listed_and_use_fields_that_exist():
 
 
 def test_the_integration_sends_only_fields_that_exist():
-    sent = set(re.findall(r'"(\w+__c)":', Path(sync.__file__).read_text("utf-8")))
-    fields = {
-        name.split(".")[1]
-        for name in names("fields")
-        if name.startswith("Project_Requirement__c.")
-    }
-    assert sent == fields
+    def sent_by(function: object) -> set[str]:
+        return set(re.findall(r'"(\w+__c)":', inspect.getsource(function)))
+
+    def fields_of(name: str) -> set[str]:
+        return {n.split(".")[1] for n in names("fields") if n.startswith(f"{name}.")}
+
+    assert sent_by(sync.apply_message) == fields_of("Project_Requirement__c")
+    others = {"Account__c", "Asset__c", "Opportunity__c", "Valid_To__c"}
+    assert sent_by(sync.link_project) == fields_of("System_Reference__c") - others
+    # No other function in the module may write a field.
+    assert sent_by(sync) == sent_by(sync.apply_message) | sent_by(sync.link_project)
 
 
 def test_the_setup_files_name_no_org():

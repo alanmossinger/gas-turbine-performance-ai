@@ -3,6 +3,7 @@
 import zipfile
 
 import pytest
+from simple_salesforce.exceptions import SalesforceMalformedRequest
 
 from gtperf.integration.setup_crm import (
     describe,
@@ -83,6 +84,38 @@ def test_a_production_org_is_refused():
     stop_in_production(FakeOrg("Enterprise Edition", sandbox=True))
     with pytest.raises(RuntimeError, match="production"):
         stop_in_production(FakeOrg("Enterprise Edition"))
+
+
+class HiddenOrg:
+    """The integration user may not read the type of the org."""
+
+    def __init__(self, address: str, code: str = "INVALID_TYPE"):
+        self.sf_instance = address
+        self.code = code
+
+    def query(self, text: str) -> dict:
+        """Refuse, as Salesforce does."""
+        content = [{"message": "not supported", "errorCode": self.code}]
+        raise SalesforceMalformedRequest("url", 400, "query", content)
+
+
+def test_without_the_type_of_the_org_the_address_decides():
+    for word in ("develop", "sandbox", "trailblaze"):
+        stop_in_production(HiddenOrg(f"my-org.{word}.my.salesforce.com"))
+    for address in (
+        "my-org.my.salesforce.com",
+        "sandbox.my.salesforce.com",
+        "trailblaze-dev-ed.my.salesforce.com",
+        "my-org.trailblaze.my.salesforce.com.example.com",
+    ):
+        with pytest.raises(RuntimeError, match="production"):
+            stop_in_production(HiddenOrg(address))
+
+
+def test_another_error_does_not_count_as_a_practice_org():
+    org = HiddenOrg("my-org.develop.my.salesforce.com", "MALFORMED_QUERY")
+    with pytest.raises(SalesforceMalformedRequest):
+        stop_in_production(org)
 
 
 def test_a_missing_answer_is_an_error():

@@ -225,3 +225,48 @@ def test_the_erp_starts_once_and_refuses_wrong_input():
     with pytest.raises(ValueError):
         erp.change_line("PO-1001", 10, expected="2027-02-30")
     assert len(erp.read_outbox()) == 2
+
+
+class LinkOrg:
+    """One demo project, one public project, and a table for the links."""
+
+    def __init__(self):
+        self.names = {"PRJ-000001": "DEMO-Unit 1", "PRJ-000002": "Real project"}
+        self.links, self.System_Reference__c = {}, self
+
+    def query(self, text: str) -> dict:
+        """A project by its number, or a link by its key."""
+        key = re.search(r"= '([^']*)'", text)[1]
+        if "FROM System_Reference__c" in text:
+            return {"records": [self.links[key]] if key in self.links else []}
+        name = self.names.get(key)
+        return {"records": [{"Id": key, "Name": name}] if name else []}
+
+    def create(self, fields: dict) -> None:
+        """Add one link."""
+        self.links[fields["Reference_Key__c"]] = fields
+
+
+def test_a_project_number_is_linked_once_and_only_to_a_demo_project():
+    org = LinkOrg()
+    assert sync.link_project(org, "P-1001", "PRJ-000001") == "linked"
+    assert sync.link_project(org, "P-1001", "PRJ-000001") == "already linked"
+    assert list(org.links) == ["DEMO ERP|Project|P-1001"]
+    org.names["PRJ-000003"] = "DEMO-Unit 3"
+    for wanted, reason in (
+        (("P-1002", "PRJ-000002"), "not a demo project"),
+        (("P-1002", "PRJ-000009"), "not a demo project"),
+        (("P-1001", "PRJ-000003"), "another project"),
+        (("P'1", "PRJ-000001"), "letters, digits"),
+    ):
+        with pytest.raises(ValueError, match=reason):
+            sync.link_project(org, *wanted)
+    assert len(org.links) == 1
+
+
+def test_a_part_that_arrived_is_open_again_with_a_new_date(monkeypatch, tmp_path):
+    monkeypatch.setattr(erp, "ERP_PATH", tmp_path / "erp.db")
+    erp.start_orders()
+    erp.change_line("PO-1001", 10, status="Met")
+    erp.change_line("PO-1001", 10, expected="2027-06-21")
+    assert [m["status"] for m in erp.read_outbox()[-2:]] == ["Met", "Open"]

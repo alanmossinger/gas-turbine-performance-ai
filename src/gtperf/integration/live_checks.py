@@ -4,6 +4,7 @@ python -m gtperf.integration.live_checks demo         adds one invented customer
 python -m gtperf.integration.live_checks rules        tries bad records; none is kept
 python -m gtperf.integration.live_checks correction   corrects a value and loads again
 python -m gtperf.integration.live_checks access       tries what the script must not do
+python -m gtperf.integration.live_checks messages     sends old and wrong ERP messages
 
 The demo chain is SIMULATED. A bad record is sent in a request that is all or nothing
 and always ends with an error, so nothing stays even if a rule fails to stop it.
@@ -24,7 +25,9 @@ from gtperf.integration.crm import (
     ready_to_send,
     start_crm,
 )
+from gtperf.integration.requirements_sync import REQUIREMENT, apply_message, key_of
 from gtperf.integration.setup_crm import stop_in_production
+from gtperf.simulators.erp import read_outbox
 
 RESULT_PATH = REPORTS_DIR / "stage_02_checks.csv"
 COLUMNS = ["check", "case", "expected", "result", "passed", "checked_at"]
@@ -298,11 +301,57 @@ def check_access(crm: Salesforce) -> list[dict]:
         row(
             "access",
             f"the script tries to {name} an asset",
-            "INSUFFICIENT_ACCESS",
+            refusal,
             try_and_undo(crm, [step | {"referenceId": "tested"}], "tested"),
         )
-        for name, step in (("change", change), ("delete", delete))
+        for name, step, refusal in (
+            ("change", change, "CANNOT_INSERT_UPDATE_ACTIVATE_ENTITY"),
+            ("delete", delete, "INSUFFICIENT_ACCESS"),
+        )
     ]
+
+
+def project_state(crm: Salesforce) -> list[tuple]:
+    """Every project and requirement with its last change, to see if one was touched."""
+    return [
+        (name, record["Id"], record["SystemModstamp"])
+        for name in (PROJECT, REQUIREMENT)
+        for record in crm.query(f"SELECT Id, SystemModstamp FROM {name} ORDER BY Id")[
+            "records"
+        ]
+    ]
+
+
+def check_messages(crm: Salesforce) -> list[dict]:
+    """Send ERP messages that must change nothing. The log of messages is not used.
+
+    So Salesforce is asked each time, as if this computer had lost its log.
+    """
+    sent = read_outbox()
+    newest = {key_of(message): message for message in sent}
+    old = [m for m in sent if m["version"] < newest[key_of(m)]["version"]]
+    if not old:
+        raise RuntimeError("Move a part in the simulated ERP first, then send it.")
+    unknown = {**old[0], "project_id": "P-9999", "order_id": "PO-9999"}
+    rows = []
+    for case, messages, expected in (
+        ("the newest message of each part again", newest.values(), "already applied"),
+        ("an older message arrives late", old[:1], "set aside: older than version"),
+        ("an unknown project number", [unknown], "set aside: no project is linked"),
+    ):
+        before = project_state(crm)
+        found = {": ".join(filter(None, apply_message(crm, m))) for m in messages}
+        same = project_state(crm) == before
+        result = "; ".join(["nothing changed" if same else "CHANGED", *sorted(found)])
+        rows.append(row("messages", case, f"nothing changed; {expected}", result))
+    query = f"SELECT Id FROM {PROJECT} WHERE Name LIKE 'DEMO-%' LIMIT 1"
+    project = crm.query(query)["records"][0]["Id"]
+    url = f"/services/data/v{crm.sf_version}/sobjects/{PROJECT}/{project}"
+    change = {"method": "PATCH", "url": url, "body": {"Readiness__c": "Ready"}}
+    answer = try_and_undo(crm, [change | {"referenceId": "tested"}], "tested")
+    case = "the integration user sets the readiness itself"
+    rows.append(row("messages", case, "CANNOT_INSERT_UPDATE_ACTIVATE_ENTITY", answer))
+    return rows
 
 
 def save_rows(rows: list[dict]) -> pd.DataFrame:
@@ -317,7 +366,7 @@ def save_rows(rows: list[dict]) -> pd.DataFrame:
 
 def main(words: list[str]) -> None:
     """Run one check. The command itself fails when a check fails."""
-    if words not in (["demo"], ["rules"], ["correction"], ["access"]):
+    if words not in (["demo"], ["rules"], ["correction"], ["access"], ["messages"]):
         sys.exit(__doc__)
     crm = start_crm()
     stop_in_production(crm)
@@ -328,6 +377,8 @@ def main(words: list[str]) -> None:
         rows = check_rules(crm)
     elif words[0] == "access":
         rows = check_access(crm)
+    elif words[0] == "messages":
+        rows = check_messages(crm)
     else:
         golden = pd.read_parquet(INTERIM_DIR / "golden_record.parquet")
         rows = check_correction(crm, golden)

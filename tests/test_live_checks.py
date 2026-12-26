@@ -2,6 +2,7 @@
 
 import pandas as pd
 import pytest
+import test_requirements_sync as requirements
 from test_crm import GOLDEN
 
 from gtperf.integration import live_checks
@@ -16,6 +17,7 @@ from gtperf.integration.live_checks import (
     save_rows,
     try_and_undo,
 )
+from gtperf.simulators import erp
 
 HALTED = [{"errorCode": "PROCESSING_HALTED", "message": "undone"}]
 
@@ -143,3 +145,35 @@ def test_a_new_result_replaces_only_its_own_check(tmp_path, monkeypatch):
     table = save_rows([live_checks.row("rule", "c", "x", "x")])
     assert table["case"].tolist() == ["b", "c"]
     assert table["passed"].tolist() == [False, True]
+
+
+class MessageOrg(requirements.FakeOrg):
+    """Also tells when each requirement was last changed: here, after each write."""
+
+    sf_version = "59.0"
+
+    def query(self, text: str) -> dict:
+        """The state of all records, or one link or requirement by its key."""
+        if "Key__c = " in text:
+            return super().query(text)
+        table = self.Project_Requirement__c
+        return {"records": [{"Id": "1", "SystemModstamp": table.writes}]}
+
+
+@pytest.mark.parametrize("lost", [False, True])
+def test_old_and_wrong_messages_change_nothing(monkeypatch, tmp_path, lost):
+    monkeypatch.setattr(erp, "ERP_PATH", tmp_path / "erp.db")
+    refused = "CANNOT_INSERT_UPDATE_ACTIVATE_ENTITY: not allowed"
+    monkeypatch.setattr(live_checks, "try_and_undo", lambda *_: refused)
+    org = MessageOrg()
+    erp.start_orders()
+    with pytest.raises(RuntimeError, match="Move a part"):
+        live_checks.check_messages(org)
+    erp.change_line("PO-1001", 10, expected="2027-06-21")
+    for message in erp.read_outbox():
+        live_checks.apply_message(org, message)
+    if lost:  # Salesforce no longer has one part, so sending it again adds it
+        del org.Project_Requirement__c.rows["DEMO ERP|PO-1001-20"]
+    rows = live_checks.check_messages(org)
+    assert [line["passed"] for line in rows] == [not lost, True, True, True]
+    assert ("CHANGED" in rows[0]["result"]) is lost

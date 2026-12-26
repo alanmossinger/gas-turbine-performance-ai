@@ -34,10 +34,10 @@ One stage at a time. Each ends with a report, a test run and a review before the
 |---|---|---|
 | 0. Baseline | Every existing number recomputed from the files, with an evidence ledger | Done |
 | 1. Data foundation | Missing values stop a record; monthly EIA-860M history of planned generators | Done |
-| 2. Salesforce as the master | Enterprise IDs, projects and system references; approved changes start in Salesforce | [Working in the practice org](../reports/stage_02_salesforce.md); the limited user for the script is open |
+| 2. Salesforce as the master | Enterprise IDs, projects and system references; approved changes start in Salesforce | [Working in the practice org](../reports/stage_02_salesforce.md) with a limited user for the script |
 | 3. Master data stewardship | Proposed changes, roles and approvals in Salesforce; an independent AI test | Partly built, outside Salesforce |
-| 4. Connected systems | Simulated ERP, project, calendar and finance systems, with retries and replay | Started: the simulated ERP and its messages |
-| 5. Installation workflow | A native Salesforce Flow that turns a late part into one task, and a dashboard | Started: both Flows are saved in the practice org, not proven yet |
+| 4. Connected systems | Simulated ERP, project, calendar and finance systems, with retries and replay | Started: the simulated ERP is connected to the practice org |
+| 5. Installation workflow | A native Salesforce Flow that turns a late part into one task, and a dashboard | Started: the first late part blocked its project and created one task |
 | 6. Prediction | Changes in planned dates; heat rate models on real hourly data | Hourly data is ready for two units |
 | 7. Planning | Simulated installation jobs; simple rules compared with an optimizer | Planned |
 | 8. AI assistants | A project readiness agent beside the master data agent, with tests | Planned |
@@ -50,7 +50,7 @@ Stages 0 to 5 make the smallest complete demonstration. They come before the lat
 
 One complete event before any stage is widened. All records in it are `SIMULATED`.
 [The design](late_part_workflow.md) is approved. The simulated ERP and the integration are built and tested
-against a stand-in. The object, rules and Flows are saved in the practice org. The live cases are next.
+against a stand-in. The object, rules and Flows are saved in the practice org, and the first late part ran there.
 
 1. The simulated ERP reports that a component arrives after the target date of a demo project.
 2. The project's readiness in Salesforce changes from "Ready" to "Blocked".

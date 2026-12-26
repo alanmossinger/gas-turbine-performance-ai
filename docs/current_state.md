@@ -30,13 +30,13 @@ does not create a task. The approval of a change also still happens outside Sale
 | AI research agent | `agent/` | Works; paid; 55 conflicts not studied |
 | Review page and decision log | `review_page.py`, `decisions.py` | Works; the reviewer types a name, with no login |
 | Salesforce load, and a read-only check | `integration/crm.py`, `integration/crm_check.py` | Works; adds new records only |
-| Salesforce setup, ID links and live checks | `salesforce/`, `integration/setup_crm.py`, `integration/migrate.py`, `integration/live_checks.py` | Works; the script still runs as an administrator |
+| Salesforce setup, ID links and live checks | `salesforce/`, `integration/setup_crm.py`, `integration/migrate.py`, `integration/live_checks.py` | Works; the script runs as a limited user since 25 December 2026 |
 | Matching of made-up customers | `synthetic.py`, `matching.py` | Works on 43 records |
 | Hourly checks, contract and report | `readiness.py`, `contracts.py`, `readiness_report.py` | Works for two units |
 | SQL database | `warehouse.py`, `sql/` | Works for two units |
-| Simulated ERP and its messages | `simulators/erp.py`, `integration/requirements_sync.py` | Tested against a stand-in; not connected to the org yet |
+| Simulated ERP and its messages | `simulators/erp.py`, `integration/requirements_sync.py` | Connected to the practice org; first 3 messages applied |
 | Project, calendar and finance systems | | Not built |
-| Salesforce Flows for readiness and its task | `salesforce/flows/` | Saved and switched on; no live case yet |
+| Salesforce Flows for readiness and its task | `salesforce/flows/` | Switched on; the first late part blocked its project and created one task |
 | Salesforce reports and dashboard | | Not built |
 | Prediction, planning, project agents | | Not built |
 
@@ -52,8 +52,9 @@ does not create a task. The approval of a change also still happens outside Sale
 | 6 | Usable hours are just under the target of 1,500 a year for both units | Stated in the readiness report | Stage 6 |
 | 7 | Unit 2 read 2 to 3% below its normal heat rate from March to July 2022, around the meter fault | Could look like a real improvement | Stage 6 |
 | 8 | *Fixed on 25 December 2026.* No automatic test run on GitHub and no list of exact package versions. A fresh copy also stopped at the third step, because a folder was missing | None: a fresh copy gives the same golden record | Done early |
-| 9 | The Salesforce connection runs as a System Administrator | The load could change anything in the org, not only its own records | The last open step of stage 2 |
+| 9 | *Fixed on 25 December 2026.* The Salesforce connection ran as a System Administrator | None: it now runs as a user that cannot change or delete an asset | Done in stage 2 |
 | 10 | *Fixed on 25 December 2026.* The list of raw file checksums was rebuilt from the files each time | None: the 28 files still match | Done in stage 1 |
 | 11 | 15 of Florida's 187 turbine units have no EIA partner, most of them built since 2018 | The golden record leaves out the newest large plants. They are now listed in `unmatched.parquet` | A reviewed link for each unit, stage 3 |
 | 12 | *Fixed on 25 December 2026.* The load overwrote corrections made in Salesforce | None: no value differed when it was checked | Done in stage 2 |
 | 13 | *Fixed on 25 December 2026.* The Salesforce commands ended as a success even when a check, a load or a setup test had failed. Found in a review | Past results are not affected: they were read line by line and all passed | Done in stage 2 |
+| 14 | The limited user cannot see two asset fields, the account and the description. Found when the script first ran as that user | The public-data load and `crm_check` stop for assets. No data is affected | The setup file is corrected; it still has to be saved in the org |

@@ -2,7 +2,8 @@
 
 **Status: approved on 25 December 2026. Step 1 is built: the simulated ERP and the integration, tested against a
 stand-in (`MOCK-TESTED`). Steps 2 and 4 are done: the object, the rules and both
-Flows are saved in the practice org and switched on. No message has been sent, so no Flow has been proven yet.** Every order, project and date is `SIMULATED`.
+Flows are saved in the practice org and switched on. The first late part ran on 25 December 2026: the project
+turned Blocked, 20 days late, with one task for its owner. Cases 2 to 6 and 8 passed too. Cases 9 to 11 and the dashboard are open.** Every order, project and date is `SIMULATED`.
 
 ## The problem
 
@@ -130,6 +131,12 @@ If the access or the setup is wrong, the integration stops and no message is los
 The project is found through the System Reference table: `DEMO ERP|Project|P-1001` means `PRJ-000001`. The order
 itself, its price and its supplier stay in the ERP.
 
+The link is added once, by a person who knows both numbers. The command accepts demo projects only:
+
+```
+python -m gtperf.integration.requirements_sync link P-1001 PRJ-000001
+```
+
 ### Try it without Salesforce
 
 ```
@@ -165,6 +172,26 @@ All cases run in the live practice org, except number 7, which needs a broken co
 | 10 | A person moves the target date to 1 August | No longer blocked, task closed, with no ERP message |
 | 11 | All messages are sent again | 0 changes, 0 tasks |
 
+### Results so far
+
+Run in the practice org on 25 December 2026, by the limited user (`LIVE-PRACTICE-ORG`, `SIMULATED` orders).
+
+| What happened | Result |
+|---|---|
+| Two parts on time, 10 May 2027 | 2 requirements added. Readiness stayed "Not assessed", because nobody has confirmed it |
+| Case 1: one part moved to 21 June 2027 | **Passed.** Readiness changed to Blocked, latest arrival 21 June, 20 days late, one open task for the owner. The limited user may not read tasks, so Alan checked this on the project's page |
+| Case 2: the newest messages again, without the log | **Passed.** Salesforce was asked and nothing was written. `replay` also sent nothing |
+| Case 3: an older message arrives late | **Passed.** Set aside, nothing changed |
+| Case 4: the second part moved to 5 July 2027 | **Passed.** Latest arrival 5 July, 34 days late, still one open task. Alan checked this on the project's page |
+| Case 5: an unknown project number | **Passed.** Set aside, nothing added |
+| Case 6: the limited user sets the readiness | **Passed.** Refused by Salesforce |
+| Case 8: both parts arrive, one after the other | **Passed.** After the first, the project stayed Blocked. After the second, it changed to "Not assessed". Alan saw on the project's page that the latest arrival is empty, the days late are 0 and the task is closed. Then he ticked Confirmed Ready, and Salesforce changed the project to Ready |
+| Case 9: a part is late again | Readiness changed from Ready to Blocked. The removed confirmation and the new task still have to be seen on the project's page |
+| Public records | 0 accounts, assets and opportunities changed |
+
+Cases 2, 3, 5 and 6 can be run again at any time with `python -m gtperf.integration.live_checks messages`. The
+answers are in [stage_02_checks.csv](../reports/stage_02_checks.csv).
+
 **What is measured:** messages sent, applied, ignored and set aside; tasks created; and seconds from the message
 to the task, over 20 repeats, with the middle and the slowest value.
 
@@ -188,9 +215,9 @@ are added, with parts on time, close to the date and late.
 |---|---|---|---|---|
 | 1 | Simulated ERP, messages, integration and tests | Alan | No | Done |
 | 2 | Setup files for the object, fields, rules and Flows, tested in the org without saving | Script, after Alan's approval | No | Done: 60 of 60 parts passed |
-| 3 | Create the integration user. [How](crm_setup.md#6-give-the-script-its-own-user) | Alan | 1 user | Open |
+| 3 | Create the integration user. [How](crm_setup.md#6-give-the-script-its-own-user) | Alan | 1 user | Done: Salesforce refuses a change and a deletion of an asset |
 | 4 | Save the setup | Script, after Alan's approval | 1 object, new fields, 2 Flows | Done: 60 of 60 parts saved. No existing record changed |
-| 5 | Run the 11 cases and measure | Script, after Alan's approval | Demo records only | Open |
+| 5 | Run the 11 cases and measure | Script, after Alan's approval | Demo records only | Cases 1 to 6 and 8 passed; 9 to 11 are open |
 | 6 | Open Flow 1 in Flow Builder, run Debug, and build the report and dashboard | Alan | 1 report, 1 dashboard | Open |
 
 **Undo:** switch off both Flows first, then delete the demo requirements and tasks, then the new object and fields.
@@ -208,5 +235,5 @@ field name in each Flow was refused, so the test does check them.
 
 Only the live cases in step 5 can show the rest:
 
-- A change in a requirement also starts the Flows of its project.
-- The Flow can create a task when the integration user has no right to do so.
+- *Shown on 25 December 2026:* a change in a requirement also starts the Flows of its project.
+- *Shown on 25 December 2026:* the Flow can create a task when the integration user has no right to do so.

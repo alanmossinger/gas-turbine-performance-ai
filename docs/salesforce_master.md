@@ -120,8 +120,8 @@ several. They are **related, not the same thing**, so they get no identity link.
 
 ## Access
 
-The script runs as a System Administrator today. The org has one unused integration license, so the
-script can get its own user with this permission set:
+Since 25 December 2026 the script runs as its own user, with the free integration license and this
+permission set:
 
 | Object | Read | Add | Change | Delete |
 |---|---|---|---|---|
@@ -147,7 +147,7 @@ Each step is previewed, approved and read back before the next one.
 | 3 | Mark the 151 existing records as public data, accounts first | Script, after Alan's approval | 151 updates | Done: 151 marked, 0 refused |
 | 4 | Add the system references | Script, after Alan's approval | 177 new records | Done: 177 added, a second run added 0 |
 | 5 | Create one demo customer, turbine, opportunity and project | Script, approved by Alan | 4 records | Done |
-| 6 | Create the integration user and switch the connection to it. [How](crm_setup.md#6-give-the-script-its-own-user) | Alan | 1 user | Open |
+| 6 | Create the integration user and switch the connection to it. [How](crm_setup.md#6-give-the-script-its-own-user) | Alan | 1 user | Done: a change and a deletion were refused |
 | 7 | Correct one value in Salesforce, run the load again, and check that it stays | Script, approved by Alan | 1 value, then restored | Done: the correction stayed |
 
 ```
