@@ -3,7 +3,7 @@
 **Status: approved on 25 December 2026. Step 1 is built: the simulated ERP and the integration, tested against a
 stand-in (`MOCK-TESTED`). Steps 2 and 4 are done: the object, the rules and both
 Flows are saved in the practice org and switched on. The first late part ran on 25 December 2026: the project
-turned Blocked, 20 days late, with one task for its owner. Cases 2 to 6 and 8 passed too. Cases 9 to 11 and the dashboard are open.** Every order, project and date is `SIMULATED`.
+turned Blocked, 20 days late, with one task for its owner. Cases 2 to 6 and 8 to 10 passed too. Case 11 and the dashboard are open.** Every order, project and date is `SIMULATED`.
 
 ## The problem
 
@@ -186,7 +186,8 @@ Run in the practice org on 25 December 2026, by the limited user (`LIVE-PRACTICE
 | Case 5: an unknown project number | **Passed.** Set aside, nothing added |
 | Case 6: the limited user sets the readiness | **Passed.** Refused by Salesforce |
 | Case 8: both parts arrive, one after the other | **Passed.** After the first, the project stayed Blocked. After the second, it changed to "Not assessed". Alan saw on the project's page that the latest arrival is empty, the days late are 0 and the task is closed. Then he ticked Confirmed Ready, and Salesforce changed the project to Ready |
-| Case 9: a part is late again | Readiness changed from Ready to Blocked. The removed confirmation and the new task still have to be seen on the project's page |
+| Case 9: a part is late again | **Passed.** Readiness changed from Ready to Blocked, 20 days late. Alan saw on the project's page that Confirmed Ready is empty again, one new task is open, and the first task is still closed |
+| Case 10: a person moves the target date to 1 August 2027 | **Passed.** Readiness changed from Blocked to "Not assessed". Alan saw on the project's page that the days late are 0 and no task is open. The ERP sent no message: it still has 7 |
 | Public records | 0 accounts, assets and opportunities changed |
 
 Cases 2, 3, 5 and 6 can be run again at any time with `python -m gtperf.integration.live_checks messages`. The
@@ -217,7 +218,7 @@ are added, with parts on time, close to the date and late.
 | 2 | Setup files for the object, fields, rules and Flows, tested in the org without saving | Script, after Alan's approval | No | Done: 60 of 60 parts passed |
 | 3 | Create the integration user. [How](crm_setup.md#6-give-the-script-its-own-user) | Alan | 1 user | Done: Salesforce refuses a change and a deletion of an asset |
 | 4 | Save the setup | Script, after Alan's approval | 1 object, new fields, 2 Flows | Done: 60 of 60 parts saved. No existing record changed |
-| 5 | Run the 11 cases and measure | Script, after Alan's approval | Demo records only | Cases 1 to 6 and 8 passed; 9 to 11 are open |
+| 5 | Run the 11 cases and measure | Script, after Alan's approval | Demo records only | Cases 1 to 6 and 8 to 10 passed; 11 is open |
 | 6 | Open Flow 1 in Flow Builder, run Debug, and build the report and dashboard | Alan | 1 report, 1 dashboard | Open |
 
 **Undo:** switch off both Flows first, then delete the demo requirements and tasks, then the new object and fields.

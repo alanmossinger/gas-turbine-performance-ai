@@ -121,7 +121,7 @@ others are canceled. EIA does not say why a date moved.
 | Automatic checks, exact package versions and the published decision log | Done |
 | Simulated ERP and its messages | Connected to the practice org; every message so far arrived |
 | Simulated project, calendar and finance systems | Planned |
-| Salesforce Flows for blocked installations | Cases 1 to 6 and 8 of 11 passed in the practice org, case 7 is tested against a stand-in, and 9 to 11 are open |
+| Salesforce Flows for blocked installations | Cases 1 to 6 and 8 to 10 of 11 passed in the practice org, case 7 is tested against a stand-in, and 11 is open |
 | Dashboard for blocked installations | Planned |
 | Prediction, planning and project agents | Planned |
 

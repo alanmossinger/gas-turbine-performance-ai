@@ -338,6 +338,11 @@ def check_messages(crm: Salesforce) -> list[dict]:
         ("the newest message of each part again", newest.values(), "already applied"),
         ("an older message arrives late", old[:1], "set aside: older than version"),
         ("an unknown project number", [unknown], "set aside: no project is linked"),
+        (
+            "all messages again, from the first to the last",
+            sent,
+            "already applied; set aside: older than version",
+        ),
     ):
         before = project_state(crm)
         found = {": ".join(filter(None, apply_message(crm, m))) for m in messages}

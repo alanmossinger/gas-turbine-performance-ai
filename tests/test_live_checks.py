@@ -175,5 +175,5 @@ def test_old_and_wrong_messages_change_nothing(monkeypatch, tmp_path, lost):
     if lost:  # Salesforce no longer has one part, so sending it again adds it
         del org.Project_Requirement__c.rows["DEMO ERP|PO-1001-20"]
     rows = live_checks.check_messages(org)
-    assert [line["passed"] for line in rows] == [not lost, True, True, True]
+    assert [line["passed"] for line in rows] == [not lost, True, True, True, True]
     assert ("CHANGED" in rows[0]["result"]) is lost
